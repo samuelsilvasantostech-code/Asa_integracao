@@ -20,8 +20,11 @@ Levantado em 13/11/2026.
 
 ## Fonte
 
-- **Documentação oficial:** Swagger público em https://sistema.clinicorp.com/api-docs/. É um OpenAPI 3.0.1, "API Clinicorp" 1.0.0, com 51 rotas.
-- **Cópia da especificação:** [`clinicorp-openapi.json`](clinicorp-openapi.json), extraída da página em 13/11.
+- **Documentação oficial:** Swagger público em https://api.clinicorp.com/api-docs/ (antes, https://sistema.clinicorp.com/api-docs/). É um OpenAPI 3.0.1, "API Clinicorp" 1.0.0, com 51 rotas.
+- **Cópia da especificação:** [`clinicorp-openapi.json`](clinicorp-openapi.json), extraída da página em 13/11 e **atualizada em 01/12** de https://api.clinicorp.com/api-docs/ (a base para as clínicas na Clinicorp). As rotas e os parâmetros são os mesmos; mudaram só estes pontos:
+    - `POST /patient/create`: **saiu o `IgnoreSameDoc`** e a API não cria mais paciente com o CPF de outro paciente ativo (erro 500 documentado). `BirthDate` é opcional, mas, se vier, precisa ser `YYYY-MM-DD` e anterior a hoje. O conector não usava `IgnoreSameDoc`.
+    - `GET /professional/list_all_professionals`: ganhou `email` do profissional.
+    - `GET /estimates/list`: ganhou `Notes` (observações do orçamento).
 - **Endereço da API:** `https://api.clinicorp.com/rest/v1`.
 - **Autenticação:** HTTP **Basic**.
     - Usuário = **ID de acesso / Usuário API**.
@@ -73,6 +76,16 @@ Levantado em 13/11/2026.
 | Procedimentos com preço | `GET /procedures/list` | Nome, especialidade e tabela de preço, **sem valor** |
 | Lançar cobrança | **não tem rota de criação** | Financeiro só leitura: capacidade desligada |
 | Grupos de procedimentos | — | Capacidade desligada |
+
+## Busca de paciente por nome (ClinFy 0.47.0)
+
+- `GET /patient/get` aceita `Name`, e o conector passou a enviá-lo (migração 022).
+- **A rota devolve 1 paciente** ("Busca 1 paciente em específico"), não uma lista. Com homônimos, a Clinicorp escolhe qual devolver, e a lista do ClinFy mostra só esse. Falta confirmar com credencial real se ela aceita parte do nome e se ignora acentos.
+
+## A confirmar no teste com credencial real
+
+- **CPF já cadastrado no cadastro de paciente:** a API recusa com 500, mas a mensagem não está documentada. Hoje o adaptador trata 500 como falha do ERP e não procura o cadastro existente. Com a mensagem real em mãos, entra uma regra de `recusa` no conector (por exemplo, a mensagem contendo "CPF"), e o ClinFy passa a usar a ficha que já existe.
+- **Busca por nome:** parte do nome, acentos e qual paciente vem com homônimos.
 
 ## Conclusão
 

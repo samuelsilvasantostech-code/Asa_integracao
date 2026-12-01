@@ -36,7 +36,8 @@
 
     "GET /pacientes": {
       "metodo": "GET", "caminho": "/patient/get",
-      "query": { "subscriber_id": "{{cred.usuario}}", "OtherDocumentId": "{{query.cpf}}", "Phone": "{{query.telefone}}" },
+      "query": { "subscriber_id": "{{cred.usuario}}", "Name": "{{query.nome}}",
+        "OtherDocumentId": "{{query.cpf}}", "Phone": "{{query.telefone}}" },
       "resposta": { "dados": [ { "id": "{{$.PatientId | texto}}", "nome": "{{$.Name}}", "nascimento": "{{$.BirthDate | data_iso}}", "telefone": "{{$.Phone | sem_ddi}}", "cpf": "{{$.OtherDocumentId | digitos}}" } ] }
     },
 

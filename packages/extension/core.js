@@ -366,6 +366,12 @@
     return [{ telefone: d }, { cpf: d }];
   }
 
+  // Busca por nome: texto sem dígitos e com pelo menos 3 letras (o Conector confere o mesmo). null = não é nome.
+  function nameFrom(raw) {
+    var n = String(raw || '').replace(/\s+/g, ' ').trim();
+    if (n.length < 3 || n.length > 80 || /\d/.test(n)) return null;
+    return (n.match(/[A-Za-zÀ-ÖØ-öø-ÿ]/g) || []).length >= 3 ? n : null;
+  }
 
   /* ---------- financeiro ---------- */
 
@@ -530,7 +536,7 @@
 
   var api = { el: el, option: option, button: button, fact: fact, setSistema: setSistema, sis: sis, applySistema: applySistema, queueList: queueList, formatMoney: formatMoney, newKey: newKey, newPatient: newPatient, newPatientError: newPatientError, formatCpf: formatCpf,bookingError: bookingError, confirmationState: confirmationState, confirmationError: confirmationError, confirmationSent: confirmationSent, initials: initials, contactPhone: contactPhone, formatPhone: formatPhone, connectionState: connectionState, credentialSaveState: credentialSaveState,
     formatDay: formatDay, formatBirth: formatBirth, age: age, maskCpf: maskCpf, cpfDigits: cpfDigits, readError: readError,
-    todayIso: todayIso, shiftDay: shiftDay, longDay: longDay, weekDays: weekDays, weekLabel: weekLabel, statusInfo: statusInfo, dayRows: dayRows, daySummary: daySummary, todayOverview: todayOverview, lookupsFrom: lookupsFrom,
+    todayIso: todayIso, shiftDay: shiftDay, longDay: longDay, weekDays: weekDays, weekLabel: weekLabel, statusInfo: statusInfo, dayRows: dayRows, daySummary: daySummary, todayOverview: todayOverview, lookupsFrom: lookupsFrom, nameFrom: nameFrom,
     clockOf: clockOf, nowClock: nowClock, duration: duration, attendanceState: attendanceState, attendanceNext: attendanceNext, attendanceDone: attendanceDone, attendanceError: attendanceError, stageName: stageName,
     fold: fold, paymentLabel: paymentLabel, parseMoney: parseMoney, userType: userType, canCharge: canCharge, chargeError: chargeError, uncertain: uncertain, cancelError: cancelError };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.AsaCore = api;

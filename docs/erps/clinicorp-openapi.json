@@ -118,6 +118,10 @@
                       "cpf": {
                         "type": "string",
                         "description": "Cpf do profissional"
+                      },
+                      "email": {
+                        "type": "string",
+                        "description": "Email do profissional; ausente quando não cadastrado"
                       }
                     }
                   }
@@ -906,6 +910,10 @@
                       "PatientMobilePhone": {
                         "type": "string",
                         "description": "Telefone do paciente."
+                      },
+                      "Notes": {
+                        "type": "string",
+                        "description": "Observações do orçamento, as mesmas do campo Notes de /estimates/get. Vazio ou ausente quando o orçamento não tem observação."
                       },
                       "Cached": {
                         "type": "boolean",
@@ -2385,6 +2393,7 @@
                     "example": "Nome do paciente"
                   },
                   "BirthDate": {
+                    "description": "Opcional. Se enviada, precisa ser uma data válida e anterior à data atual, no formato YYYY-MM-DD. Hora e fuso depois da data são opcionais e, se enviados, precisam ser válidos; só o dia é gravado.",
                     "example": "YYYY-MM-DD",
                     "type": "string"
                   },
@@ -2405,7 +2414,7 @@
                     "type": "integer"
                   },
                   "OtherDocumentId": {
-                    "description": "CPF do paciente.",
+                    "description": "CPF do paciente. Não é possível criar um paciente com o CPF de outro paciente ativo.",
                     "type": "integer"
                   },
                   "Notes": {
@@ -2414,10 +2423,6 @@
                   },
                   "IgnoreSameName": {
                     "example": "Se enviar como 'X' vai criar o paciente mesmo que encontre um paciente com o mesmo nome.",
-                    "type": "string"
-                  },
-                  "IgnoreSameDoc": {
-                    "example": "Se enviar como 'X' vai criar o paciente mesmo que encontre um paciente com o mesmo CPF.",
                     "type": "string"
                   }
                 }
@@ -2475,6 +2480,9 @@
           },
           "400": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "description": "Erro ao criar o paciente."
           }
         }
       }

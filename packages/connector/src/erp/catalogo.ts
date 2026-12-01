@@ -7,7 +7,7 @@ import type { CredencialAsa } from "./asa/cliente.js";
 import { CONECTOR_PADRAO, validarConector, type CampoConector, type ConectorConfig } from "./conector/motor.js";
 import { FeegowAdapter, type CredencialFeegow } from "./feegow/adaptador.js";
 import { baseUrlValida, ErpDesconhecido } from "./index.js";
-import { PadraoAdapter } from "./padrao/adaptador.js";
+import { aceitaBuscaPorNome, PadraoAdapter } from "./padrao/adaptador.js";
 
 export type Situacao = "rascunho" | "homologacao" | "publicado" | "arquivado";
 
@@ -77,6 +77,14 @@ export async function adaptadorPara(slug: string, credencial: unknown, log: LogE
   const cfg = configDe(c);
   if (!cfg) throw new ErpDesconhecido(`${slug} (sem configuração)`);
   return new PadraoAdapter((credencial ?? {}) as Record<string, unknown>, log, cfg, c.slug);
+}
+
+// A busca de paciente por nome no ERP deste conector (Asa e Feegow: não; a API delas só busca CPF ou telefone).
+export async function buscaPorNomeDe(slug: string): Promise<boolean> {
+  const c = await carregarConector(slug).catch(() => null);
+  if (!c || c.tipo === "codigo") return false;
+  const cfg = configDe(c);
+  return !!cfg && aceitaBuscaPorNome(cfg);
 }
 
 // Confere a credencial que a clínica preencheu contra os campos do conector. Campos de URL só HTTPS público.

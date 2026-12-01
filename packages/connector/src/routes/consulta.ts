@@ -164,6 +164,13 @@ async function montarDia(req: FastifyRequest, ctx: Ctx, prestador_id: string, da
   };
 }
 
+// Nome para busca: espaços normalizados, de 3 a 80 caracteres, com pelo menos 3 letras e sem dígitos.
+export function nomeDeBusca(bruto: unknown): string | null {
+  const n = String(bruto ?? "").replace(/\s+/g, " ").trim();
+  if (n.length < 3 || n.length > 80 || /\d/.test(n)) return null;
+  return (n.match(/\p{L}/gu) ?? []).length >= 3 ? n : null;
+}
+
 export async function consultaRoutes(app: FastifyInstance) {
   // Paciente da conversa (por telefone ou CPF) e os próximos agendamentos dele.
   app.get<{ Querystring: { telefone?: string; cpf?: string } }>("/v1/paciente", async (req, reply) => {
@@ -204,6 +211,25 @@ export async function consultaRoutes(app: FastifyInstance) {
     }
 
     return { encontrado: true, paciente, consultas };
+  });
+
+  // Pacientes pelo nome, para o atendente escolher (nomes se repetem). O nome não vai para log nem métrica.
+  // ERP sem busca por nome: 200 com disponivel=false, para a tela pedir CPF ou telefone.
+  app.get<{ Querystring: { nome?: string } }>("/v1/pacientes", async (req, reply) => {
+    const nome = nomeDeBusca(req.query.nome);
+    if (!nome) return reply.code(400).send({ erro: "NOME_INVALIDO" });
+    const ctx = await tenantComErp(req, reply);
+    if (!ctx) return;
+    const { tenant, erp } = ctx;
+    if (!erp.buscarPorNome) return { disponivel: false, pacientes: [] };
+    if (!buscasPorClinica.registrar(tenant.id)) {
+      req.log.warn({ tenant: tenant.id }, "busca de paciente por nome: limite por minuto atingido");
+      return reply.code(429).send({ erro: "MUITAS_BUSCAS" });
+    }
+    const r = await erp.buscarPorNome(nome);
+    if (naoEncontrado(r)) return { disponivel: true, pacientes: [] };
+    if (!r.ok) return falha(reply, r);
+    return { disponivel: true, pacientes: r.dados };
   });
 
   // Especialidades e prestadores com agenda online.

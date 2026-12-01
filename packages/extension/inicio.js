@@ -118,7 +118,7 @@
   function buscar(ev) {
     ev.preventDefault();
     var txt = $('in-q').value.trim();
-    if (!C.lookupsFrom(txt).length) { $('in-q-msg').textContent = 'Digite um CPF (11 números) ou um telefone com DDD.'; return; }
+    if (!C.lookupsFrom(txt).length && !C.nameFrom(txt)) { $('in-q-msg').textContent = 'Digite o nome (3 letras ou mais), um CPF (11 números) ou um telefone com DDD.'; return; }
     $('in-q-msg').textContent = '';
     $('in-q').value = '';
     root.ClinFyHub.buscar(txt);

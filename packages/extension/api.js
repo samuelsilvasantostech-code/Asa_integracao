@@ -183,6 +183,8 @@
       requestSystem: function (payload) { return request('POST', '/v1/conectores/pedido', payload); },
       // Grava no ERP. payload = {chave, paciente: {nome, cpf, nascimento, telefone}, usuario}
       createPatient: function (payload) { return request('POST', '/v1/pacientes', payload, 40000); },
+      // Pacientes pelo nome (lista para escolher). {disponivel:false} = o ERP da clínica não busca por nome.
+      patientsByName: function (nome) { return request('GET', '/v1/pacientes' + query({ nome: nome })); },
       patient: function (by) { return request('GET', '/v1/paciente' + query({ telefone: by.telefone, cpf: by.cpf })); },
       schedule: function () { return shared(ns + 'agenda', 5 * MIN, function () { return request('GET', '/v1/agenda'); }); },
       days: function (providerId) { return request('GET', '/v1/agenda/dias' + query({ prestador_id: providerId })); },

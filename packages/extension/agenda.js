@@ -835,17 +835,30 @@
     var hub = root.ClinFyHub, t = hub && api && !$('q-form').hidden ? hub.tomarBusca() : null;
     if (!t) return;
     $('q-input').value = t;
-    findPatient(C.lookupsFrom(t));
+    searchText(t);
   }
 
   function searchPatient(ev) {
     ev.preventDefault();
-    findPatient(C.lookupsFrom($('q-input').value));
+    searchText($('q-input').value);
   }
 
-  // notice: aviso mostrado quando o paciente aparece (ex.: "Paciente cadastrado no Luna.").
-  function findPatient(tries, notice) {
-    var s = ++pacSeq;
+  // Texto com letras = nome; números = CPF ou telefone.
+  function searchText(t) {
+    var nome = C.nameFrom(t);
+    if (nome) findByName(nome); else findPatient(C.lookupsFrom(t));
+  }
+
+  // O campo de busca diz o que o ERP da clínica aceita.
+  function searchHint() {
+    var nome = !!api.capacidades.busca_nome, txt = 'Buscar paciente: ' + (nome ? 'nome, CPF ou telefone' : 'CPF ou telefone');
+    $('q-input').placeholder = txt;
+    $('q-input').setAttribute('inputmode', nome ? 'text' : 'numeric');
+    var lb = document.querySelector('label[for="q-input"]');
+    if (lb) lb.textContent = txt.replace('Buscar paciente:', 'Buscar paciente por');
+  }
+
+  function resetPatientPanel() {
     side('s-pac');
     $('sp-name').textContent = '';
     $('sp-facts').hidden = true;
@@ -856,7 +869,52 @@
     $('sp-fin-label').hidden = $('sp-fin').hidden = true;
     closeNewPatient();
     notFound = null;
-    if (!tries.length) { status('sp-status', 'Digite um CPF (11 dígitos) ou um telefone com DDD.', 'err'); return; }
+  }
+
+  // Busca por nome: lista os pacientes achados; escolher um abre a ficha pela busca de CPF (ou telefone).
+  function findByName(nome) {
+    var s = ++pacSeq;
+    resetPatientPanel();
+    if (!api.capacidades.busca_nome) {
+      status('sp-status', 'A busca por nome não está disponível ' + C.sis('na') + '. Busque pelo CPF ou pelo telefone.', 'err');
+      return;
+    }
+    status('sp-status', ('Buscando ' + C.sis('na') + '…'));
+    api.patientsByName(nome).then(function (r) {
+      if (s !== pacSeq) return;
+      if (r.status === 200 && r.body && r.body.disponivel === false) {
+        status('sp-status', 'A busca por nome não está disponível ' + C.sis('na') + '. Busque pelo CPF ou pelo telefone.', 'err');
+        return;
+      }
+      if (r.status !== 200 || !r.body) { status('sp-status', C.readError(r.status, r.body), 'err'); return; }
+      var lista = (r.body.pacientes || []).filter(function (p) { return p.cpf || p.telefone; });
+      if (!lista.length) { status('sp-status', 'Nenhum paciente com esse nome ' + C.sis('na') + '. Confira a grafia ou busque pelo CPF ou telefone.'); return; }
+      status('sp-status', lista.length === 1 ? '1 paciente encontrado.' : lista.length + ' pacientes encontrados. Escolha um.');
+      var ul = $('sp-list');
+      lista.forEach(function (p) {
+        var li = el('li', 'item'), body = el('div', 'appt__body');
+        body.appendChild(el('div', 'item__when', p.nome));
+        var info = [];
+        if (p.nascimento) info.push(C.formatBirth(p.nascimento));
+        if (p.cpf) info.push('CPF ' + C.maskCpf(p.cpf));
+        else if (p.telefone) info.push(C.formatPhone(p.telefone));
+        if (info.length) body.appendChild(el('div', 'muted', info.join(' · ')));
+        var b = el('button', 'btn', 'Abrir');
+        b.type = 'button';
+        b.setAttribute('aria-label', 'Abrir ' + p.nome);
+        b.addEventListener('click', function () { findPatient(p.cpf ? [{ cpf: String(p.cpf).replace(/\D/g, '') }] : [{ telefone: p.telefone }]); });
+        li.appendChild(body);
+        li.appendChild(b);
+        ul.appendChild(li);
+      });
+    });
+  }
+
+  // notice: aviso mostrado quando o paciente aparece (ex.: "Paciente cadastrado no Luna.").
+  function findPatient(tries, notice) {
+    var s = ++pacSeq;
+    resetPatientPanel();
+    if (!tries.length) { status('sp-status', api.capacidades.busca_nome ? 'Digite o nome, um CPF (11 dígitos) ou um telefone com DDD.' : 'Digite um CPF (11 dígitos) ou um telefone com DDD.', 'err'); return; }
     status('sp-status', ('Buscando ' + C.sis('na') + '…'));
     lookup(tries).then(function (x) {
       if (s !== pacSeq) return; // outra busca começou depois desta
@@ -1212,6 +1270,7 @@
       }
       $('ws').hidden = false;
       $('q-form').hidden = false;
+      searchHint();
       buscaDoInicio();
       if (!fin) loadFinance();
       if (!sched) loadSchedule(); else loadView();

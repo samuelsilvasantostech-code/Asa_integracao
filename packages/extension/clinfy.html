@@ -53,8 +53,8 @@
           <h2 class="panel__title" id="h-atalhos">Atalhos</h2>
         </header>
         <form class="lookup lookup--block" id="in-q-form" autocomplete="off" role="search">
-          <label class="sr" for="in-q">Buscar paciente por CPF ou telefone</label>
-          <input id="in-q" inputmode="numeric" maxlength="18" placeholder="Buscar paciente: CPF ou telefone">
+          <label class="sr" for="in-q">Buscar paciente por nome, CPF ou telefone</label>
+          <input id="in-q" maxlength="80" placeholder="Buscar paciente: nome, CPF ou telefone">
           <button class="btn btn--primary" type="submit">Buscar</button>
         </form>
         <p class="muted shortcuts__msg" id="in-q-msg" role="status"></p>
@@ -78,8 +78,8 @@
       </div>
     </div>
     <form class="lookup" id="q-form" autocomplete="off" role="search">
-      <label class="sr" for="q-input">Buscar paciente por CPF ou telefone</label>
-      <input id="q-input" inputmode="numeric" maxlength="18" placeholder="Buscar paciente: CPF ou telefone">
+      <label class="sr" for="q-input">Buscar paciente por nome, CPF ou telefone</label>
+      <input id="q-input" maxlength="80" placeholder="Buscar paciente: nome, CPF ou telefone">
       <button class="btn" type="submit">Buscar</button>
     </form>
     <span class="pill" id="ag-pill" data-tone="idle"><i class="dot"></i><span id="ag-pill-text">Carregando</span></span>

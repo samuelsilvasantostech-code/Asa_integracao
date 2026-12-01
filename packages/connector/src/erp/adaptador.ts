@@ -87,6 +87,8 @@ export interface ErpAdapter {
 
   // Paciente da busca. null = o ERP respondeu, mas sem um paciente reconhecível.
   buscarPaciente(busca: BuscaPaciente): Promise<Resultado<Paciente | null>>;
+  // Pacientes pelo nome (vários: nomes se repetem). Só existe nos ERPs cuja API aceita a busca por nome.
+  buscarPorNome?: (nome: string) => Promise<Resultado<Paciente[]>>;
   // Próximas consultas do paciente. `cpf`: o CPF, quando esta lista o traz e a busca de paciente não.
   consultasFuturas(busca: BuscaPaciente): Promise<Resultado<{ consultas: Consulta[]; cpf: string | null }>>;
 

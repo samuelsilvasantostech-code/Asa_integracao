@@ -33,7 +33,24 @@ test("a configuração é válida e a migração 016 grava a mesma", () => {
   assert.ok(lerConfigConector(CFG).ok, JSON.stringify(lerConfigConector(CFG)));
   const sql = readFileSync(new URL("../migrations/016_conector_clinicorp.sql", import.meta.url), "utf8");
   const json = /'(\{.*\})'::jsonb/s.exec(sql)![1].replace(/''/g, "'");
-  assert.deepEqual(JSON.parse(json), CFG);
+  const gravado = JSON.parse(json);
+  // 022: busca por nome.
+  assert.match(readFileSync(new URL("../migrations/022_clinicorp_busca_nome.sql", import.meta.url), "utf8"), /\{rotas,GET \/pacientes,query,Name\}', '"\{\{query\.nome\}\}"'/);
+  gravado.rotas["GET /pacientes"].query.Name = "{{query.nome}}";
+  assert.deepEqual(gravado, CFG);
+});
+
+test("busca por nome: vai como Name na Clinicorp e devolve a lista", async () => {
+  const chamadas = clinicorp({ "GET /patient/get": () => [200, { PatientId: 77, Name: "Maria da Silva", BirthDate: "1990-05-02", Phone: "5511987654321", OtherDocumentId: "123.456.789-09" }] });
+  const a = adaptador();
+  assert.ok(a.buscarPorNome);
+  const r = await a.buscarPorNome!("Maria da Silva");
+  assert.ok(r.ok);
+  assert.equal(r.dados.length, 1);
+  assert.equal(r.dados[0].nome, "Maria da Silva");
+  assert.equal(chamadas[0].params.Name, "Maria da Silva");
+  assert.equal(chamadas[0].params.OtherDocumentId, undefined);
+  assert.equal(chamadas[0].params.Phone, undefined);
 });
 
 test("motor: $se/$exceto filtram, $req lê o pedido, mais_dias soma datas", () => {

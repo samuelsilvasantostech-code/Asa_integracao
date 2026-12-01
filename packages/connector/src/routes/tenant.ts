@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { cifraDisponivel, cifrar, decifrar } from "../crypto.js";
 import { pool } from "../db.js";
 import { instituicaoDa, type CredencialAsa } from "../erp/asa/cliente.js";
-import { adaptadorPara, camposDe, carregarConector, type Conector } from "../erp/catalogo.js";
+import { adaptadorPara, buscaPorNomeDe, camposDe, carregarConector, type Conector } from "../erp/catalogo.js";
 import { perfilErp, tenantDaRequisicao } from "../tenant-auth.js";
 import { CAMPOS, lerConfig, MAX_PARAMETROS, previaConfirmacao, TEXTOS_PADRAO } from "../confirmacao.js";
 import { instituicaoConfere } from "../implantacao.js";
@@ -19,7 +19,8 @@ export async function tenantRoutes(app: FastifyInstance) {
     if (!p) return reply.code(401).send({ erro: "CHAVE_INVALIDA" });
     // Cadastro avulso de paciente: todos os ERPs. Na Asa, o adaptador busca o CPF antes de gravar (a rota de
     // cadastro dela sobrescreve uma ficha existente).
-    return { ...p, capacidades: { ...p.capacidades, cadastro_paciente: true } };
+    // Busca por nome: só nos ERPs que a aceitam (a extensão muda o campo de busca conforme isto).
+    return { ...p, capacidades: { ...p.capacidades, cadastro_paciente: true, busca_nome: await buscaPorNomeDe(p.erp) } };
   });
 
   // Confirma a clínica e, se houver credencial, testa de verdade no ERP. `conexao` é o estado; `asa` repete

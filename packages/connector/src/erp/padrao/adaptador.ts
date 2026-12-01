@@ -71,8 +71,17 @@ function consulta(a: any): Consulta {
   };
 }
 
+// O conector aceita busca por nome quando a rota de paciente usa query.nome (o ERP traduz para o campo dele).
+// No ERP que fala a própria especificação, ainda não: a especificação pede só CPF ou telefone.
+export function aceitaBuscaPorNome(c: ConectorConfig): boolean {
+  return JSON.stringify(c.rotas?.["GET /pacientes"] ?? null).includes("query.nome");
+}
+
+export const MAX_POR_NOME = 20;
+
 export class PadraoAdapter implements ErpAdapter {
   readonly erp: string;
+  buscarPorNome?: (nome: string) => Promise<Resultado<Paciente[]>>;
 
   // `conector` traduz as rotas da especificação para as do ERP (erp/conector/motor.ts). Sem ele, o ERP fala
   // a própria especificação. `credencial` = os campos que o conector pede (base_url e token, no padrão).
@@ -83,6 +92,12 @@ export class PadraoAdapter implements ErpAdapter {
     nome = "padrao",
   ) {
     this.erp = nome;
+    if (aceitaBuscaPorNome(conector)) {
+      this.buscarPorNome = (n: string) =>
+        this.ler(this.chamar<any>("GET", "/pacientes", { params: { nome: n } }), (d) =>
+          listaDe(d).map(paciente).filter((p): p is Paciente => !!p).slice(0, MAX_POR_NOME),
+        );
+    }
     this.ns = createHash("sha256").update(nome + "|" + JSON.stringify(credencial)).digest("hex").slice(0, 16) + "|";
   }
   // Prefixo do cache de preços: o mesmo ERP e a mesma credencial.
