@@ -9,6 +9,8 @@ Registrado em 04/12/2026, na versão 0.47.0. **Situação: modo assistido em con
 | 04/12 | Decidido começar pelo **modo assistido**. |
 | 04/12 | **Leitor de intenção** na extensão (`intentOf`, em `core.js`), sem IA e sem custo: agendar, remarcar ou cancelar, com negação ("não quero cancelar"), dia (hoje, amanhã, dia da semana, dd/mm, "dia 15", "semana que vem"), período e hora. Testes em `test/copilot-intencao.test.ts`. |
 | 04/12 | **Sonda do SDK** no painel da conversa (`sondarSdk`, em `app.js`): mostra no console só os nomes das funções do SDK e dos campos da conversa aberta, nunca os valores. Serve para descobrir se a extensão consegue ler as mensagens. |
+| 04/12 | **Resultado da sonda** (0.47.2, instância de apresentação): o SDK tem `chats.getMessages` e `chats.getMessage`, além de `chats.sendMessage`, `runAutomation`, `bus` e `channel` (eventos). A conversa aberta traz `id`, `contact {id, name, phone, email}`, `lastMessageAt`, `queueId`, `status` e `unread`. **A extensão consegue ler as mensagens: o modo assistido é viável.** Falta saber o formato de cada mensagem (quem enviou e onde está o texto). |
+| 04/12 | **Sonda das mensagens** (0.47.3): chama `chats.getMessages` e manda só os nomes e tipos dos campos de uma mensagem, mais os valores de código dos campos que dizem quem enviou (ex.: `fromMe: true/false`). Nunca o texto. |
 | — | **Próximo:** com o resultado da sonda, ligar o leitor às mensagens do paciente e mostrar a sugestão no painel ("O paciente quer remarcar, quinta à tarde → ver horários"). |
 
 ## Objetivo

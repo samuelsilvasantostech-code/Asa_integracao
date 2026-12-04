@@ -1037,8 +1037,48 @@
       var campos = {};
       nomes(c).forEach(function (k) { var v = c[k]; campos[k] = v && typeof v === 'object' ? (Array.isArray(v) ? 'lista(' + v.length + ')' : '{' + nomes(v).join(', ') + '}') : typeof v; });
       if (root.console) console.info('[ClinFy] sonda do SDK: campos da conversa aberta', campos);
-      return { funcoes: funcoes, campos: campos };
+      return sondarMensagens(omni, c, nomes).then(function (m) {
+        Object.keys(m).forEach(function (k) { campos[k] = m[k]; });
+        if (root.console) console.info('[ClinFy] sonda do SDK: mensagens', m);
+        return { funcoes: funcoes, campos: campos };
+      });
     }).catch(function () { return { funcoes: funcoes, campos: {} }; });
+  }
+
+  // Formato das mensagens: só os NOMES dos campos e o tipo de cada um, nunca o texto. Em campos que dizem quem
+  // enviou (direção, tipo, origem), vão também os valores curtos de código ("in", "out", "true"), para
+  // saber o que é do paciente e o que é do atendente.
+  function sondarMensagens(omni, chat, nomes) {
+    var out = {};
+    if (!chat || !omni.chats || typeof omni.chats.getMessages !== 'function') return Promise.resolve({ 'msg.sonda': 'sem getMessages' });
+    var QUEM = /dir|type|from|sender|origin|author|kind|source|owner|tipo|origem|mine|me$|agent|user/i;
+    var tentativas = [function () { return omni.chats.getMessages(chat.id); }, function () { return omni.chats.getMessages({ chatId: chat.id }); }];
+    function lista(r) { return Array.isArray(r) ? r : r && Array.isArray(r.data) ? r.data : r && Array.isArray(r.messages) ? r.messages : r && Array.isArray(r.items) ? r.items : null; }
+    function tentar(i) {
+      if (i >= tentativas.length) return Promise.resolve(null);
+      return Promise.resolve().then(tentativas[i]).then(function (r) { return { r: r, i: i }; }, function () { return tentar(i + 1); });
+    }
+    return tentar(0).then(function (x) {
+      if (!x) { out['msg.sonda'] = 'getMessages recusou'; return out; }
+      var r = x.r, l = lista(r);
+      out['msg.chamada'] = x.i === 0 ? 'getMessages(id)' : 'getMessages({chatId})';
+      out['msg.retorno'] = Array.isArray(r) ? 'lista(' + r.length + ')' : r && typeof r === 'object' ? '{' + nomes(r).join(', ') + '}' : typeof r;
+      if (!l || !l.length) return out;
+      var valores = {}, n = 0;
+      l.slice(0, 40).forEach(function (m) {
+        nomes(m).forEach(function (k) {
+          if (!/^[\w$-]{1,50}$/.test(k) || (n >= 45 && !(('msg.' + k) in out))) return;
+          var v = m[k], t = v === null ? 'null' : Array.isArray(v) ? 'lista' : typeof v === 'object' ? '{' + nomes(v).slice(0, 12).join(', ') + '}' : typeof v;
+          if (!(('msg.' + k) in out)) { out['msg.' + k] = t; n++; }
+          if (QUEM.test(k) && (typeof v === 'boolean' || typeof v === 'number' || (typeof v === 'string' && /^[A-Za-z_]{1,20}$/.test(v)))) {
+            (valores[k] = valores[k] || {})[String(v)] = true;
+          }
+        });
+      });
+      Object.keys(valores).forEach(function (k) { out['msg.' + k] = out['msg.' + k] + ' ' + Object.keys(valores[k]).slice(0, 6).join(' ').replace(/[^\w $,.-]/g, ''); });
+      out['msg.total'] = 'lista(' + l.length + ')';
+      return out;
+    });
   }
 
   omni.ready(function (ctx) {
