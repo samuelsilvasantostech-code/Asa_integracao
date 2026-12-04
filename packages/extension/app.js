@@ -1023,6 +1023,23 @@
   }
 
   if (!omni) { show('v-empty'); pill('err', 'Fora do Kentro'); return; }
+  // Sonda do SDK (copilot assistido): mostra no console só os NOMES das funções do SDK e dos campos da conversa
+  // aberta, nunca os valores. Serve para saber se dá para ler as mensagens da conversa. Uma vez por página.
+  function sondarSdk() {
+    var omni = root.omni;
+    if (!omni || !root.console || sondarSdk.feito) return;
+    sondarSdk.feito = true;
+    var nomes = function (o) { try { return Object.keys(o || {}).sort(); } catch (e) { return []; } };
+    var funcoes = {};
+    nomes(omni).forEach(function (k) { var v = omni[k]; funcoes[k] = typeof v === 'function' ? 'função' : nomes(v).join(', '); });
+    console.info('[ClinFy] sonda do SDK: funções', funcoes);
+    Promise.resolve().then(function () { return omni.chats.getSelected(); }).then(function (c) {
+      var campos = {};
+      nomes(c).forEach(function (k) { var v = c[k]; campos[k] = v && typeof v === 'object' ? (Array.isArray(v) ? 'lista(' + v.length + ')' : '{' + nomes(v).join(', ') + '}') : typeof v; });
+      console.info('[ClinFy] sonda do SDK: campos da conversa aberta', campos);
+    }).catch(function () { /* sem conversa aberta */ });
+  }
+
   omni.ready(function (ctx) {
     cfg = (ctx && ctx.config) || {};
     B.applyTheme(ctx && ctx.theme);
@@ -1090,6 +1107,7 @@
     });
 
     B.fitHeight();
+    sondarSdk();
     // A conversa aberta é pedida ao host junto com a api, não depois dela.
     var selected = Promise.resolve().then(function () { return omni.chats.getSelected(); }).catch(function () { return null; });
     Promise.all([root.AsaApi.load(omni, cfg), selected]).then(function (x) {

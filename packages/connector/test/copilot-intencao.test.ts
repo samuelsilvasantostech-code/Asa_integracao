@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { test } from "node:test";
+
+// Copilot assistido: o que o paciente pede e quando. Hoje = quinta-feira, 03/12/2026.
+const C = createRequire(import.meta.url)("../../extension/core.js");
+const HOJE = "2026-12-03";
+const ler = (t: string) => C.intentOf(t, HOJE);
+
+test("intenção: agendar, remarcar, cancelar e nada", () => {
+  assert.equal(ler("Oi, queria marcar uma consulta").intencao, "agendar");
+  assert.equal(ler("Tem horário com a Dra. Helena?").intencao, "agendar");
+  assert.equal(ler("Gostaria de agendar um exame").intencao, "agendar");
+  assert.equal(ler("Preciso remarcar minha consulta").intencao, "remarcar");
+  assert.equal(ler("dá pra mudar o horário?").intencao, "remarcar");
+  assert.equal(ler("Quero reagendar para outro dia").intencao, "remarcar");
+  assert.equal(ler("Quero cancelar a consulta de amanhã").intencao, "cancelar");
+  assert.equal(ler("Desmarca pra mim por favor").intencao, "cancelar");
+  assert.equal(ler("Não vou poder ir amanhã").intencao, "cancelar");
+  assert.equal(ler("Bom dia, qual o endereço da clínica?").intencao, null);
+  assert.equal(ler("Obrigada!").intencao, null);
+});
+
+test("negação: 'não quero cancelar' não vira cancelamento", () => {
+  const r = ler("Não quero cancelar, só confirmar o horário");
+  assert.equal(r.intencao, null);
+  assert.equal(r.negado, true);
+});
+
+test("quando: hoje, amanhã, dia da semana, data, dia do mês e semana que vem", () => {
+  assert.equal(ler("pode ser hoje?").dia, "2026-12-03");
+  assert.equal(ler("remarcar para amanhã").dia, "2026-12-04");
+  assert.equal(ler("depois de amanhã de manhã").dia, "2026-12-05");
+  assert.equal(ler("tem vaga na segunda?").dia, "2026-12-07");
+  assert.equal(ler("na quinta-feira").dia, "2026-12-10", "o mesmo dia da semana é a próxima semana");
+  assert.equal(ler("dia 15/12").dia, "2026-12-15");
+  assert.equal(ler("pode ser 10/01?").dia, "2027-01-10", "data já passada vai para o ano seguinte");
+  assert.equal(ler("lá pelo dia 20").dia, "2026-12-20");
+  assert.equal(ler("dia 2").dia, "2027-01-02");
+  assert.equal(ler("semana que vem").dia, "2026-12-07");
+  assert.equal(ler("quero marcar").dia, null);
+});
+
+test("período e hora", () => {
+  assert.equal(ler("amanhã à tarde").periodo, "tarde");
+  assert.equal(ler("de manhã cedo").periodo, "manha");
+  assert.equal(ler("às 14h").hora, "14:00");
+  assert.equal(ler("14:30 pode?").hora, "14:30");
+  assert.equal(ler("depois das 9h30").hora, "09:30");
+  assert.equal(ler("quero marcar").hora, null);
+});

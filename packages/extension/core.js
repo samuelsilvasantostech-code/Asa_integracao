@@ -483,6 +483,52 @@
     return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   }
 
+
+  /* ---------- copilot assistido: intenção do pedido do paciente ---------- */
+  // Lê uma mensagem do paciente e diz o que ele quer (agendar, remarcar, cancelar) e, se disse, quando.
+  // Só sugere: quem grava continua sendo o atendente. Sem certeza, intencao = null.
+  var DIAS_SEMANA = [['domingo', 'dom'], ['segunda', 'seg'], ['terca', 'ter'], ['quarta', 'qua'], ['quinta', 'qui'], ['sexta', 'sex'], ['sabado', 'sab']];
+  function intentOf(text, hojeIso) {
+    var t = ' ' + fold(text).replace(/[^a-z0-9:\/ ]+/g, ' ').replace(/\s+/g, ' ') + ' ';
+    var hoje = hojeIso || todayIso();
+    var out = { intencao: null, negado: false, dia: null, periodo: null, hora: null };
+    var CANCELA = /(cancel\w*|desmarc\w*|nao (vou|vamos|irei|poderei|consigo|da pra|vai dar pra) (mais )?(poder )?(ir|comparecer)|nao (vou|vai) dar)/;
+    var REMARCA = /(remarc\w*|reagend\w*|(mudar|trocar|alterar) (o |a |de )?(dia|data|horario|hora)|adiar|outro (dia|horario)|outra (data|hora))/;
+    var AGENDA = /(agend\w*|marcar|marcacao|(quero|queria|gostaria de|preciso|precisava) (de )?(uma )?(consulta|horario|atendimento|exame)|tem (horario|vaga)|horario (livre|disponivel)|vaga)/;
+    var NEGA = /nao (quero|vou|pretendo|preciso|desejo|precisa|vai) (mais )?(cancel\w*|desmarc\w*|remarc\w*)/;
+    if (NEGA.test(t)) out.negado = true;
+    else if (REMARCA.test(t)) out.intencao = 'remarcar';
+    else if (CANCELA.test(t)) out.intencao = 'cancelar';
+    else if (AGENDA.test(t)) out.intencao = 'agendar';
+    // Quando: hoje, amanhã, dia da semana, dd/mm, "dia 15", "semana que vem".
+    var m;
+    if (/ depois de amanha /.test(t)) out.dia = shiftDay(hoje, 2);
+    else if (/ amanha /.test(t)) out.dia = shiftDay(hoje, 1);
+    else if (/ hoje /.test(t)) out.dia = hoje;
+    else if ((m = / (\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))? /.exec(t))) {
+      var ano = m[3] ? (m[3].length === 2 ? '20' + m[3] : m[3]) : hoje.slice(0, 4);
+      var iso = ano + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+      if (!m[3] && iso < hoje) iso = (Number(ano) + 1) + iso.slice(4);
+      if (/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(iso)) out.dia = iso;
+    } else if ((m = / dia (\d{1,2}) /.exec(t)) && Number(m[1]) >= 1 && Number(m[1]) <= 31) {
+      for (var k = 0; k < 62 && !out.dia; k++) { var d = shiftDay(hoje, k); if (Number(d.slice(8)) === Number(m[1])) out.dia = d; }
+    } else {
+      var wdHoje = new Date(Number(hoje.slice(0, 4)), Number(hoje.slice(5, 7)) - 1, Number(hoje.slice(8))).getDay();
+      for (var w = 0; w < 7 && !out.dia; w++) {
+        if (new RegExp(' (' + DIAS_SEMANA[w].join('|') + ')( feira|-feira)? ').test(t)) out.dia = shiftDay(hoje, ((w - wdHoje + 7) % 7) || 7);
+      }
+      if (!out.dia && /(semana que vem|proxima semana)/.test(t)) out.dia = shiftDay(hoje, ((1 - wdHoje + 7) % 7) || 7);
+    }
+    if (/ (manha|cedo) /.test(t)) out.periodo = 'manha';
+    else if (/ tarde /.test(t)) out.periodo = 'tarde';
+    else if (/ noite /.test(t)) out.periodo = 'noite';
+    if ((m = / (?:as |a partir das |depois das |umas )?(\d{1,2})(?::(\d{2})|h(\d{2})?|hs| horas)/.exec(t)) && Number(m[1]) <= 23) {
+      var mi = m[2] || m[3] || '00';
+      if (Number(mi) < 60) out.hora = ('0' + m[1]).slice(-2) + ':' + mi;
+    }
+    return out;
+  }
+
   /* ---------- nome do sistema (ERP) da clínica nas frases ---------- */
   // Vem de /v1/capacidades ("Asa", artigo "a"). Até lá, e sem nome cadastrado: "o sistema da clínica".
   var SISTEMA_PADRAO = 'sistema da clínica';
@@ -538,6 +584,6 @@
     formatDay: formatDay, formatBirth: formatBirth, age: age, maskCpf: maskCpf, cpfDigits: cpfDigits, readError: readError,
     todayIso: todayIso, shiftDay: shiftDay, longDay: longDay, weekDays: weekDays, weekLabel: weekLabel, statusInfo: statusInfo, dayRows: dayRows, daySummary: daySummary, todayOverview: todayOverview, lookupsFrom: lookupsFrom, nameFrom: nameFrom,
     clockOf: clockOf, nowClock: nowClock, duration: duration, attendanceState: attendanceState, attendanceNext: attendanceNext, attendanceDone: attendanceDone, attendanceError: attendanceError, stageName: stageName,
-    fold: fold, paymentLabel: paymentLabel, parseMoney: parseMoney, userType: userType, canCharge: canCharge, chargeError: chargeError, uncertain: uncertain, cancelError: cancelError };
+    fold: fold, intentOf: intentOf, paymentLabel: paymentLabel, parseMoney: parseMoney, userType: userType, canCharge: canCharge, chargeError: chargeError, uncertain: uncertain, cancelError: cancelError };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.AsaCore = api;
 })(this);
