@@ -14,7 +14,9 @@ Registrado em 04/12/2026, na versão 0.47.0. **Situação: modo assistido em con
 | 04/12 | **Formato das mensagens** (sonda 0.47.3): `getMessages(id)` devolve uma lista; o texto está em `text` (áudio em `transcription`), quem enviou em `direction` (`in` = paciente, `out` = clínica, `alert` = aviso do sistema), a hora em `at`, e `deleted` marca as apagadas. |
 | 04/12 | **Sugestão no painel** (0.48.0): com a opção `copilot` = "sim" na configuração da instalação, o painel lê a última fala do paciente (as mensagens `in` depois da última resposta da clínica, até 3) e mostra uma faixa: "O paciente quer remarcar · qui, 10/12 · à tarde", com o botão para a aba certa (Consultas para remarcar e cancelar, Agendar para agendar). "Dispensar" esconde a sugestão daquela fala. O texto da conversa não sai do navegador. |
 | 04/12 | **Ligar pelo Conector** (0.48.1): a Kentro só lê os campos de configuração do manifest na instalação, e o campo `copilot` não apareceu. O copilot passou a ser uma opção da clínica na página de implantação (Recursos → Copilot de agendamento), gravada em `tenants.copilot` (migração 023) e entregue à extensão em `/v1/capacidades`. O campo saiu do manifest. |
-| — | **Próximo:** testar numa conversa real; depois, levar o dia e o período pedidos para a busca de horários da aba Agendar. |
+| 04/12 | **Testado na instância de apresentação** (0.48.1): copilot ligado pela implantação, mensagem de paciente na conversa de teste, a faixa apareceu no painel do ClinFy. **Modo assistido, primeira parte, funcionando.** |
+| 04/12 | **Pedido levado à aba Agendar** (0.48.2): ao seguir a faixa, a aba Agendar mostra "Pedido do paciente: qui, 10/12 · à tarde". Escolhido o profissional, o dia pedido abre sozinho (ou o próximo com agenda, com aviso) e os horários que combinam com a hora (até 1 h de diferença) ou o período ficam destacados. Na remarcação vale o mesmo, e em Consultas a consulta do dia pedido fica marcada. "Ignorar" tira os destaques. Nada é escolhido nem gravado sozinho. |
+| — | **Próximo:** usar o assistido no dia a dia e decidir o modo automático (etapa 2: rota do Conector para o fluxo da Kentro). |
 
 ## Objetivo
 

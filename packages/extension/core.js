@@ -547,6 +547,28 @@
     return partes.length ? { texto: partes.join('\n'), at: at } : null;
   }
 
+  // Pedido do paciente aplicado à aba Agendar. Dia: o pedido, se tiver agenda; senão o primeiro dia depois
+  // dele. exato = é o dia pedido. null = sem dia pedido ou nenhum dia com agenda a partir dele.
+  function requestedDay(dias, dia) {
+    if (!dia || !Array.isArray(dias)) return null;
+    for (var i = 0; i < dias.length; i++) if (dias[i] >= dia) return { dia: dias[i], exato: dias[i] === dia };
+    return null;
+  }
+
+  // O horário combina com o pedido? Com hora pedida: até 1 hora de diferença. Só com período: manhã antes
+  // das 12h, tarde das 12h às 18h, noite das 18h em diante. Sem hora nem período: nenhum destaque.
+  function slotRequested(horario, pedido) {
+    var m = /^(\d{1,2}):(\d{2})/.exec(String(horario || ''));
+    if (!m || !pedido) return false;
+    var min = Number(m[1]) * 60 + Number(m[2]);
+    var h = pedido.hora && /^(\d{2}):(\d{2})$/.exec(pedido.hora);
+    if (h) return Math.abs(min - (Number(h[1]) * 60 + Number(h[2]))) <= 60;
+    if (pedido.periodo === 'manha') return min < 720;
+    if (pedido.periodo === 'tarde') return min >= 720 && min < 1080;
+    if (pedido.periodo === 'noite') return min >= 1080;
+    return false;
+  }
+
   // Frase da sugestão: "O paciente quer remarcar · quinta, 10/12 · à tarde · 14:30".
   var PERIODOS = { manha: 'de manhã', tarde: 'à tarde', noite: 'à noite' };
   var VERBOS = { agendar: 'agendar uma consulta', remarcar: 'remarcar', cancelar: 'cancelar' };
@@ -614,6 +636,6 @@
     formatDay: formatDay, formatBirth: formatBirth, age: age, maskCpf: maskCpf, cpfDigits: cpfDigits, readError: readError,
     todayIso: todayIso, shiftDay: shiftDay, longDay: longDay, weekDays: weekDays, weekLabel: weekLabel, statusInfo: statusInfo, dayRows: dayRows, daySummary: daySummary, todayOverview: todayOverview, lookupsFrom: lookupsFrom, nameFrom: nameFrom,
     clockOf: clockOf, nowClock: nowClock, duration: duration, attendanceState: attendanceState, attendanceNext: attendanceNext, attendanceDone: attendanceDone, attendanceError: attendanceError, stageName: stageName,
-    fold: fold, intentOf: intentOf, patientTurn: patientTurn, copilotText: copilotText, paymentLabel: paymentLabel, parseMoney: parseMoney, userType: userType, canCharge: canCharge, chargeError: chargeError, uncertain: uncertain, cancelError: cancelError };
+    fold: fold, intentOf: intentOf, patientTurn: patientTurn, copilotText: copilotText, requestedDay: requestedDay, slotRequested: slotRequested, paymentLabel: paymentLabel, parseMoney: parseMoney, userType: userType, canCharge: canCharge, chargeError: chargeError, uncertain: uncertain, cancelError: cancelError };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.AsaCore = api;
 })(this);

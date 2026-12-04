@@ -71,3 +71,22 @@ test("frase da sugestão", () => {
   assert.match(C.copilotText(it), /^O paciente quer remarcar · .*10\/12.* · à tarde · 14:00$/);
   assert.equal(C.copilotText(C.intentOf("Obrigada!", HOJE)), "");
 });
+
+test("pedido na aba Agendar: dia pedido ou o próximo com agenda", () => {
+  const dias = ["2026-12-04", "2026-12-08", "2026-12-10"];
+  assert.deepEqual(C.requestedDay(dias, "2026-12-08"), { dia: "2026-12-08", exato: true });
+  assert.deepEqual(C.requestedDay(dias, "2026-12-09"), { dia: "2026-12-10", exato: false });
+  assert.equal(C.requestedDay(dias, "2026-12-11"), null);
+  assert.equal(C.requestedDay(dias, null), null);
+});
+
+test("pedido na aba Agendar: horários que combinam com a hora ou o período", () => {
+  assert.equal(C.slotRequested("14:30", { hora: "14:00", periodo: "tarde" }), true);
+  assert.equal(C.slotRequested("15:30", { hora: "14:00" }), false);
+  assert.equal(C.slotRequested("11:40", { periodo: "manha" }), true);
+  assert.equal(C.slotRequested("12:00", { periodo: "manha" }), false);
+  assert.equal(C.slotRequested("12:00", { periodo: "tarde" }), true);
+  assert.equal(C.slotRequested("18:00", { periodo: "noite" }), true);
+  assert.equal(C.slotRequested("09:00", { dia: "2026-12-10" }), false);
+  assert.equal(C.slotRequested("x", { periodo: "tarde" }), false);
+});

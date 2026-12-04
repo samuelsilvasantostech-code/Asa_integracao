@@ -122,7 +122,7 @@
     if (!list.length) { status('c-status', 'Nenhuma consulta marcada.'); return; }
     status('c-status', list.length === 1 ? 'Próxima consulta:' : 'Próximas ' + list.length + ' consultas:');
     list.forEach(function (c, i) {
-      var li = el('li', 'item appt' + (i === 0 ? ' appt--next' : ''));
+      var li = el('li', 'item appt' + (i === 0 ? ' appt--next' : '') + (copPedido && copPedido.dia && c.data === copPedido.dia ? ' appt--pedido' : ''));
       li.appendChild(dateStub(c.data));
       var body = el('div', 'appt__body');
       var when = el('div', 'item__when', c.hora || 'Horário não informado');
@@ -464,12 +464,21 @@
         b.appendChild(el('span', 'chip__date', parts[1]));
         box.appendChild(b);
       });
+      if (copPedido && copPedido.dia && dias.length) {
+        var r = C.requestedDay(dias, copPedido.dia);
+        if (!r) status('a-status', 'Este profissional não tem agenda a partir de ' + C.formatDay(copPedido.dia) + ', o dia pedido.');
+        else {
+          var alvo = box.children[dias.indexOf(r.dia)];
+          alvo.classList.add('chip--pedido');
+          pickDay(id, r.dia, alvo, r.exato ? '' : 'Sem agenda em ' + C.formatDay(copPedido.dia) + ', o dia pedido: abri o mais próximo.');
+        }
+      }
       B.fitHeight();
     });
   }
 
   var slotReq = 0;
-  function pickDay(providerId, day, btn) {
+  function pickDay(providerId, day, btn, nota) {
     var r0 = ++slotReq, box = $('a-horas');
     Array.prototype.forEach.call($('a-dias').children, function (c) { c.setAttribute('aria-pressed', String(c === btn)); });
     closeBooking();
@@ -481,13 +490,15 @@
       if (r.status !== 200 || !r.body) { status('a-status', C.readError(r.status, r.body), 'err'); return; }
       var hs = r.body.horarios;
       $('a-horas-label').textContent = 'Horários livres em ' + C.formatDay(day);
-      status('a-status', hs.length ? '' : 'Sem horários livres neste dia.');
+      status('a-status', (nota ? nota + ' ' : '') + (hs.length ? '' : 'Sem horários livres neste dia.'));
       $('a-horas-wrap').hidden = !hs.length;
       hs.forEach(function (h) {
-        box.appendChild(chip(h.horario, false, function (ev) {
+        var b = chip(h.horario, false, function (ev) {
           Array.prototype.forEach.call(box.children, function (c) { c.setAttribute('aria-pressed', String(c === ev.currentTarget)); });
           openBooking({ prestador_id: providerId, data: day, horario: h.horario, agenda_id: h.agenda_id });
-        }));
+        });
+        if (C.slotRequested(h.horario, copPedido)) { b.classList.add('chip--pedido'); b.title = 'Combina com o pedido do paciente'; }
+        box.appendChild(b);
       });
       B.fitHeight();
     });
@@ -1004,6 +1015,7 @@
     var s = ++seq;
     chat = c || null;
     stopReschedule();
+    clearPedido();
     ['b-nome', 'b-cpf', 'b-nasc', 'b-tel', 'b-obs'].forEach(function (id) { $(id).value = ''; });
     if (!chat) { pill('idle', 'Pronto'); show('v-empty'); return; }
     if (C.queueList(cfg.queueIds).indexOf(Number(chat.queueId)) < 0) { pill('idle', 'Inativo'); show('v-off'); return; }
@@ -1026,6 +1038,20 @@
   // Copilot assistido (ligado por clínica na implantação do Conector, vem em /v1/capacidades): lê a última fala do paciente e sugere a aba certa.
   // Só sugere; quem grava é o atendente. O texto da conversa não sai do navegador nem vai para o console.
   var copDispensados = {};
+  var copPedido = null; // {dia, periodo, hora} do pedido que o atendente abriu pela faixa; vale até trocar de conversa
+
+  // Faixa da aba Agendar com o pedido do paciente. "Ignorar" tira os destaques.
+  function showPedido() {
+    var txt = copPedido ? C.copilotText({ intencao: 'agendar', dia: copPedido.dia, periodo: copPedido.periodo, hora: copPedido.hora }).replace(/^O paciente quer agendar uma consulta · /, '') : '';
+    $('a-pedido').hidden = !txt;
+    if (txt) $('a-pedido-txt').textContent = 'Pedido do paciente: ' + txt + '. Escolha o profissional' + (copPedido.dia ? ': o dia pedido abre sozinho.' : '.');
+  }
+  function clearPedido() {
+    copPedido = null;
+    showPedido();
+    Array.prototype.forEach.call(document.querySelectorAll('.chip--pedido, .appt--pedido'), function (x) { x.classList.remove('chip--pedido', 'appt--pedido'); x.removeAttribute('title'); });
+    B.fitHeight();
+  }
   function copilotOn() { return !!(api && api.capacidades && api.capacidades.copilot); }
   function copilot(s) {
     $('cop').hidden = true;
@@ -1040,7 +1066,13 @@
       var aba = it.intencao === 'agendar' ? 'agendar' : 'consultas';
       $('cop-txt').textContent = C.copilotText(it) + '.';
       $('cop-go').textContent = aba === 'agendar' ? 'Ver horários' : 'Ver consultas';
-      $('cop-go').onclick = function () { selectTab(aba); $('cop').hidden = true; };
+      $('cop-go').onclick = function () {
+        copPedido = it.dia || it.periodo || it.hora ? { dia: it.dia, periodo: it.periodo, hora: it.hora } : null;
+        showPedido();
+        if (consultas && consultas.length) renderConsultas(consultas);
+        selectTab(aba);
+        $('cop').hidden = true;
+      };
       $('cop-x').onclick = function () { copDispensados[id + '|' + turno.at] = true; $('cop').hidden = true; B.fitHeight(); };
       $('cop').hidden = false;
       B.fitHeight();
@@ -1125,6 +1157,7 @@
     $('a-esp').addEventListener('change', onSpecialty);
     $('a-prest').addEventListener('change', onProvider);
     $('c-next').addEventListener('click', function () { selectTab('consultas'); });
+    $('a-pedido-x').addEventListener('click', clearPedido);
     $('a-mode-prof').addEventListener('click', function () { setMode(false); });
     $('a-mode-exam').addEventListener('click', function () { setMode(true); });
     $('ex-grp').addEventListener('change', onGroup);
