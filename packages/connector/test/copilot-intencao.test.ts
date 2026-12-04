@@ -49,3 +49,25 @@ test("período e hora", () => {
   assert.equal(ler("depois das 9h30").hora, "09:30");
   assert.equal(ler("quero marcar").hora, null);
 });
+
+test("última fala do paciente: só o que chegou depois da última resposta da clínica", () => {
+  const msgs = [
+    { direction: "in", text: "Oi", at: 1 },
+    { direction: "out", text: "Olá! Como posso ajudar?", at: 2 },
+    { direction: "in", text: "Preciso remarcar", at: 3 },
+    { direction: "alert", text: "Atendimento transferido", at: 4 },
+    { direction: "in", text: "", transcription: "pode ser quinta à tarde", at: 5 },
+    { direction: "in", text: "apagada", deleted: true, at: 6 },
+  ];
+  assert.deepEqual(C.patientTurn(msgs), { texto: "Preciso remarcar\npode ser quinta à tarde", at: 5 });
+  assert.equal(C.patientTurn([...msgs, { direction: "out", text: "Claro!", at: 7 }]), null, "a clínica já respondeu");
+  assert.equal(C.patientTurn([]), null);
+  assert.equal(C.patientTurn(null), null);
+});
+
+test("frase da sugestão", () => {
+  const it = C.intentOf("Preciso remarcar\npode ser quinta à tarde às 14h", HOJE);
+  assert.equal(it.intencao, "remarcar");
+  assert.match(C.copilotText(it), /^O paciente quer remarcar · .*10\/12.* · à tarde · 14:00$/);
+  assert.equal(C.copilotText(C.intentOf("Obrigada!", HOJE)), "");
+});

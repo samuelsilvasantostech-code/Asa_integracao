@@ -1008,6 +1008,7 @@
     if (!chat) { pill('idle', 'Pronto'); show('v-empty'); return; }
     if (C.queueList(cfg.queueIds).indexOf(Number(chat.queueId)) < 0) { pill('idle', 'Inativo'); show('v-off'); return; }
     show('v-chat');
+    copilot(s);
     pill('idle', 'Verificando');
     // Some com o paciente da conversa anterior (e seus botões Cancelar/Remarcar) antes da busca nova.
     resetPatient();
@@ -1020,6 +1021,30 @@
     }).catch(function () { return ''; });
     checkConnection(s, phone, force);
     B.fitHeight();
+  }
+
+  // Copilot assistido (opção "copilot" da instalação): lê a última fala do paciente e sugere a aba certa.
+  // Só sugere; quem grava é o atendente. O texto da conversa não sai do navegador nem vai para o console.
+  var copDispensados = {};
+  function copilotOn() { return /^(sim|s|1|true|ligado)$/i.test(String(cfg.copilot || '').trim()); }
+  function copilot(s) {
+    $('cop').hidden = true;
+    if (!copilotOn() || !chat || !omni.chats || typeof omni.chats.getMessages !== 'function') return;
+    var id = chat.id;
+    Promise.resolve().then(function () { return omni.chats.getMessages(id); }).then(function (msgs) {
+      if (s !== seq) return;
+      var turno = C.patientTurn(msgs);
+      if (!turno || copDispensados[id + '|' + turno.at]) return;
+      var it = C.intentOf(turno.texto);
+      if (!it.intencao) return;
+      var aba = it.intencao === 'agendar' ? 'agendar' : 'consultas';
+      $('cop-txt').textContent = C.copilotText(it) + '.';
+      $('cop-go').textContent = aba === 'agendar' ? 'Ver horários' : 'Ver consultas';
+      $('cop-go').onclick = function () { selectTab(aba); $('cop').hidden = true; };
+      $('cop-x').onclick = function () { copDispensados[id + '|' + turno.at] = true; $('cop').hidden = true; B.fitHeight(); };
+      $('cop').hidden = false;
+      B.fitHeight();
+    }).catch(function () { /* sem mensagens: sem sugestão */ });
   }
 
   if (!omni) { show('v-empty'); pill('err', 'Fora do Kentro'); return; }
@@ -1085,7 +1110,7 @@
     cfg = (ctx && ctx.config) || {};
     B.applyTheme(ctx && ctx.theme);
     omni.on('themeChanged', B.applyTheme);
-    omni.on('chatPanelOpened', function () { setTimeout(function () { B.fitHeight(true); }, 60); });
+    omni.on('chatPanelOpened', function () { setTimeout(function () { B.fitHeight(true); }, 60); copilot(seq); });
 
     Array.prototype.forEach.call(document.querySelectorAll('.tab[data-tab]'), function (t) {
       t.addEventListener('click', function () { selectTab(t.getAttribute('data-tab')); });

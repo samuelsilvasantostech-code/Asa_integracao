@@ -11,7 +11,9 @@ Registrado em 04/12/2026, na versão 0.47.0. **Situação: modo assistido em con
 | 04/12 | **Sonda do SDK** no painel da conversa (`sondarSdk`, em `app.js`): mostra no console só os nomes das funções do SDK e dos campos da conversa aberta, nunca os valores. Serve para descobrir se a extensão consegue ler as mensagens. |
 | 04/12 | **Resultado da sonda** (0.47.2, instância de apresentação): o SDK tem `chats.getMessages` e `chats.getMessage`, além de `chats.sendMessage`, `runAutomation`, `bus` e `channel` (eventos). A conversa aberta traz `id`, `contact {id, name, phone, email}`, `lastMessageAt`, `queueId`, `status` e `unread`. **A extensão consegue ler as mensagens: o modo assistido é viável.** Falta saber o formato de cada mensagem (quem enviou e onde está o texto). |
 | 04/12 | **Sonda das mensagens** (0.47.3): chama `chats.getMessages` e manda só os nomes e tipos dos campos de uma mensagem, mais os valores de código dos campos que dizem quem enviou (ex.: `fromMe: true/false`). Nunca o texto. |
-| — | **Próximo:** com o resultado da sonda, ligar o leitor às mensagens do paciente e mostrar a sugestão no painel ("O paciente quer remarcar, quinta à tarde → ver horários"). |
+| 04/12 | **Formato das mensagens** (sonda 0.47.3): `getMessages(id)` devolve uma lista; o texto está em `text` (áudio em `transcription`), quem enviou em `direction` (`in` = paciente, `out` = clínica, `alert` = aviso do sistema), a hora em `at`, e `deleted` marca as apagadas. |
+| 04/12 | **Sugestão no painel** (0.48.0): com a opção `copilot` = "sim" na configuração da instalação, o painel lê a última fala do paciente (as mensagens `in` depois da última resposta da clínica, até 3) e mostra uma faixa: "O paciente quer remarcar · qui, 10/12 · à tarde", com o botão para a aba certa (Consultas para remarcar e cancelar, Agendar para agendar). "Dispensar" esconde a sugestão daquela fala. O texto da conversa não sai do navegador. |
+| — | **Próximo:** testar numa conversa real; depois, levar o dia e o período pedidos para a busca de horários da aba Agendar. |
 
 ## Objetivo
 

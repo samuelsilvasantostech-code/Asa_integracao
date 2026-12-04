@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ClinFy</title>
-<link rel="stylesheet" href="styles.css?v=0.47.3">
+<link rel="stylesheet" href="styles.css?v=0.48.0">
 </head>
 <body>
 <div class="app">
@@ -59,6 +59,13 @@
       </div>
 
       <div id="modules" hidden>
+        <div class="copilot" id="cop" role="status" hidden>
+          <div class="copilot__txt"><span class="copilot__tag">Copilot</span> <span id="cop-txt"></span></div>
+          <div class="copilot__acoes">
+            <button class="btn btn--sm btn--primary" id="cop-go" type="button"></button>
+            <button class="btn btn--sm" id="cop-x" type="button">Dispensar</button>
+          </div>
+        </div>
         <div class="tabs" role="tablist" aria-label="Módulos">
           <button class="tab" type="button" role="tab" data-tab="paciente" id="tab-paciente" aria-controls="pane-paciente" aria-selected="true">Paciente</button>
           <button class="tab" type="button" role="tab" data-tab="consultas" id="tab-consultas" aria-controls="pane-consultas" aria-selected="false" tabindex="-1">Consultas <span class="count" id="count-consultas" hidden></span></button>
@@ -224,10 +231,10 @@
     <button class="toast__close" id="toast-close" type="button" aria-label="Fechar aviso">×</button>
   </div>
 </div>
-<script src="core.js?v=0.47.3"></script>
-<script src="api.js?v=0.47.3"></script>
-<script src="bridge.js?v=0.47.3"></script>
-<script src="cobranca.js?v=0.47.3"></script>
-<script src="app.js?v=0.47.3"></script>
+<script src="core.js?v=0.48.0"></script>
+<script src="api.js?v=0.48.0"></script>
+<script src="bridge.js?v=0.48.0"></script>
+<script src="cobranca.js?v=0.48.0"></script>
+<script src="app.js?v=0.48.0"></script>
 </body>
 </html>

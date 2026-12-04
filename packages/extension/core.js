@@ -529,6 +529,36 @@
     return out;
   }
 
+
+  // Última fala do paciente: as mensagens recebidas (direction "in") depois da última resposta da clínica,
+  // até 3, sem apagadas e sem avisos do sistema. Áudio entra pela transcrição. null = a última fala é da clínica.
+  function patientTurn(msgs) {
+    var l = Array.isArray(msgs) ? msgs : [], partes = [], at = null;
+    for (var i = l.length - 1; i >= 0 && partes.length < 3; i--) {
+      var m = l[i] || {};
+      if (m.deleted || m.direction === 'alert') continue;
+      if (m.direction === 'out') break;
+      if (m.direction !== 'in') continue;
+      var t = String(m.text || m.transcription || '').trim();
+      if (!t) continue;
+      partes.unshift(t);
+      if (at === null) at = m.at || null;
+    }
+    return partes.length ? { texto: partes.join('\n'), at: at } : null;
+  }
+
+  // Frase da sugestão: "O paciente quer remarcar · quinta, 10/12 · à tarde · 14:30".
+  var PERIODOS = { manha: 'de manhã', tarde: 'à tarde', noite: 'à noite' };
+  var VERBOS = { agendar: 'agendar uma consulta', remarcar: 'remarcar', cancelar: 'cancelar' };
+  function copilotText(it) {
+    if (!it || !it.intencao) return '';
+    var partes = ['O paciente quer ' + VERBOS[it.intencao]];
+    if (it.dia) partes.push(formatDay(it.dia));
+    if (it.periodo) partes.push(PERIODOS[it.periodo]);
+    if (it.hora) partes.push(it.hora);
+    return partes.join(' · ');
+  }
+
   /* ---------- nome do sistema (ERP) da clínica nas frases ---------- */
   // Vem de /v1/capacidades ("Asa", artigo "a"). Até lá, e sem nome cadastrado: "o sistema da clínica".
   var SISTEMA_PADRAO = 'sistema da clínica';
@@ -584,6 +614,6 @@
     formatDay: formatDay, formatBirth: formatBirth, age: age, maskCpf: maskCpf, cpfDigits: cpfDigits, readError: readError,
     todayIso: todayIso, shiftDay: shiftDay, longDay: longDay, weekDays: weekDays, weekLabel: weekLabel, statusInfo: statusInfo, dayRows: dayRows, daySummary: daySummary, todayOverview: todayOverview, lookupsFrom: lookupsFrom, nameFrom: nameFrom,
     clockOf: clockOf, nowClock: nowClock, duration: duration, attendanceState: attendanceState, attendanceNext: attendanceNext, attendanceDone: attendanceDone, attendanceError: attendanceError, stageName: stageName,
-    fold: fold, intentOf: intentOf, paymentLabel: paymentLabel, parseMoney: parseMoney, userType: userType, canCharge: canCharge, chargeError: chargeError, uncertain: uncertain, cancelError: cancelError };
+    fold: fold, intentOf: intentOf, patientTurn: patientTurn, copilotText: copilotText, paymentLabel: paymentLabel, parseMoney: parseMoney, userType: userType, canCharge: canCharge, chargeError: chargeError, uncertain: uncertain, cancelError: cancelError };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.AsaCore = api;
 })(this);

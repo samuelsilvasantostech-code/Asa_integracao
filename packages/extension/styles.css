@@ -721,3 +721,10 @@ body.com-toast .body { padding-bottom: 72px; }
 .todo__item[data-late="true"] .todo__when strong { color: var(--remind); }
 @media (max-width: 700px) { #in-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } #in-kpis .kpi__value { font-size: 24px; } }
 @media (max-width: 480px) { .hub__bar .hd__title { display: none; } .hub__bar { gap: 8px; } .hub__tab { padding: 0 9px; } }
+
+/* Copilot assistido: sugestão lida da conversa, acima das abas. */
+.copilot { margin: 0 0 10px; padding: 10px 12px; border-radius: var(--r-md); background: var(--brand-soft); border-left: 3px solid var(--brand); }
+.copilot__txt { font-size: 13px; line-height: 1.45; color: var(--text); }
+.copilot__tag { display: inline-block; margin-right: 4px; padding: 1px 7px; border-radius: 99px; background: var(--brand); color: var(--brand-ink); font-size: 11px; font-weight: 650; }
+.copilot__acoes { display: flex; gap: 6px; flex-wrap: wrap; }
+.copilot__acoes .btn { margin-top: 8px; }

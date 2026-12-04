@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "kentro.asa-saude",
   "name": "ClinFy",
-  "version": "0.47.3",
+  "version": "0.48.0",
   "description": "ClinFy: pacientes, consultas e agenda do sistema (ERP) da clínica, no atendimento e em tela cheia.",
   "author": {
     "name": "Kentro"
@@ -28,6 +28,14 @@
       "type": "secret",
       "required": false,
       "help": "Gerada pela implantação no Conector, uma por clínica. Sem ela o painel fica \"Sem chave\"."
+    },
+    {
+      "key": "copilot",
+      "label": "Copilot de agendamento (sim ou não)",
+      "type": "string",
+      "required": false,
+      "default": "nao",
+      "help": "\"sim\": o painel lê o pedido do paciente na conversa (agendar, remarcar, cancelar) e sugere a ação. Nada é gravado sem o atendente."
     }
   ],
   "contributions": [
