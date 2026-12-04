@@ -2332,6 +2332,10 @@
     confirmacao_parada: 'Confirmação D-1 sem envio', queda_uso: 'Uso em queda',
     erp_erro_alto: 'Falhas do sistema (ERP)', versao_antiga: 'Extensão desatualizada', sem_uso_expediente: 'Sem uso hoje'
   };
+  // A clínica do painel está com o copilot ligado? (lista de clientes já carregada na página)
+  function atualTemCopilot(id) {
+    return tenants.some(function (t) { return t.id === id && t.copilot; });
+  }
   var NOMES_EVENTO = { abertura: 'Aberturas do ClinFy', busca_paciente: 'Buscas de paciente', agenda_dia: 'Dias da agenda', horarios: 'Consultas de horários', painel: 'Painéis', cadastro_paciente: 'Cadastros de paciente' };
 
   // Variação contra o período anterior de mesmo tamanho. Seta e texto dizem; a cor só reforça.
@@ -2735,6 +2739,24 @@
     pTelas.appendChild(telas.length ? barrasH(telas) : vazio('Nenhuma tela registrada no período (contadas desde a versão 0.35.0).'));
     l2.appendChild(pTelas);
     box.appendChild(l2);
+
+    // Copilot assistido: sugestões mostradas no painel da conversa e o que o atendente fez (desde a 0.48.4).
+    var cop = { sugestao: 0, seguida: 0, dispensada: 0 }, copInt = { agendar: 0, remarcar: 0, cancelar: 0 };
+    Object.keys(ev).forEach(function (k) {
+      var m = /^copilot:(sugestao|seguida|dispensada):(agendar|remarcar|cancelar)$/.exec(k);
+      if (!m) return;
+      cop[m[1]] += ev[k];
+      if (m[1] === 'sugestao') copInt[m[2]] += ev[k];
+    });
+    if (cop.sugestao || atualTemCopilot(c.id)) {
+      var pCop = painel('Copilot de agendamento');
+      if (cop.sugestao) {
+        pCop.appendChild(el('p', 'uso-destaque', pctDe(cop.seguida, cop.sugestao) + ' das sugestões seguidas'));
+        pCop.appendChild(barrasH([{ rot: 'Seguidas', n: cop.seguida }, { rot: 'Dispensadas', n: cop.dispensada }, { rot: 'Sem resposta', n: Math.max(0, cop.sugestao - cop.seguida - cop.dispensada) }], cop.sugestao));
+        pCop.appendChild(el('p', 'painel-uso__sub', num(cop.sugestao) + ' sugestões: ' + num(copInt.agendar) + ' agendar, ' + num(copInt.remarcar) + ' remarcar, ' + num(copInt.cancelar) + ' cancelar. "Sem resposta": o atendente respondeu ao paciente sem usar a faixa.'));
+      } else pCop.appendChild(vazio('Copilot ligado, sem sugestões no período (contadas desde a versão 0.48.4).'));
+      box.appendChild(pCop);
+    }
 
     var pTec = painel('Saúde técnica');
     var dl = el('dl', 'resumo');

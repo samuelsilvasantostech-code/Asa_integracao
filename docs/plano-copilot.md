@@ -17,7 +17,10 @@ Registrado em 04/12/2026, na versão 0.47.0. **Situação: modo assistido em con
 | 04/12 | **Testado na instância de apresentação** (0.48.1): copilot ligado pela implantação, mensagem de paciente na conversa de teste, a faixa apareceu no painel do ClinFy. **Modo assistido, primeira parte, funcionando.** |
 | 04/12 | **Pedido levado à aba Agendar** (0.48.2): ao seguir a faixa, a aba Agendar mostra "Pedido do paciente: qui, 10/12 · à tarde". Escolhido o profissional, o dia pedido abre sozinho (ou o próximo com agenda, com aviso) e os horários que combinam com a hora (até 1 h de diferença) ou o período ficam destacados. Na remarcação vale o mesmo, e em Consultas a consulta do dia pedido fica marcada. "Ignorar" tira os destaques. Nada é escolhido nem gravado sozinho. |
 | 04/12 | **Painel ao vivo e mais frases** (0.48.3): com o painel aberto e a página visível, o ClinFy confere a conversa a cada 15 s (tudo no navegador); a faixa aparece quando o paciente escreve e some quando a clínica responde. Seguida ou dispensada, a mesma fala não volta. O leitor passou a entender "não vou conseguir ir", "desistir da consulta", "não preciso mais da consulta", "passar/adiantar/transferir a consulta" e "mudar minha consulta". |
-| — | **Próximo:** usar o assistido no dia a dia e decidir o modo automático (etapa 2: rota do Conector para o fluxo da Kentro). |
+| 04/12 | **Testado na instância de apresentação** (0.48.3): com o painel aberto, a faixa apareceu sozinha quando o paciente escreveu. **Modo assistido completo.** |
+| 04/12 | **Medição do uso** (0.48.4): a extensão avisa o Conector (`POST /v1/copilot/evento`) quando mostra uma sugestão e quando o atendente a segue ou dispensa, só com a ação e a intenção (`copilot:<acao>:<intencao>` na contagem diária, nunca o texto). A aba Uso da implantação ganhou o quadro "Copilot de agendamento": taxa de sugestões seguidas e divisão por intenção. Esses avisos ficam fora da base da taxa de falhas do ERP. |
+| 04/12 | **Modo automático adiado** por decisão do produto: primeiro o assistido em clínica real, com os números da medição. |
+| — | **Próximo:** ligar o copilot numa clínica real, acompanhar a taxa de sugestões seguidas e juntar frases que ele não entendeu. |
 
 ## Objetivo
 

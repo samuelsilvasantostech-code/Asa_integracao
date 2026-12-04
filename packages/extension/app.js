@@ -1070,11 +1070,13 @@
       }
       if (chave === copAtual) return;
       copAtual = chave;
+      contaCopilot('sugestao', it.intencao);
       var aba = it.intencao === 'agendar' ? 'agendar' : 'consultas';
       $('cop-txt').textContent = C.copilotText(it) + '.';
       $('cop-go').textContent = aba === 'agendar' ? 'Ver horários' : 'Ver consultas';
       $('cop-go').onclick = function () {
         copDispensados[chave] = true; // a conferência periódica não traz de volta a mesma fala
+        contaCopilot('seguida', it.intencao);
         copPedido = it.dia || it.periodo || it.hora ? { dia: it.dia, periodo: it.periodo, hora: it.hora } : null;
         showPedido();
         if (consultas && consultas.length) renderConsultas(consultas);
@@ -1082,10 +1084,14 @@
         $('cop').hidden = true;
         B.fitHeight();
       };
-      $('cop-x').onclick = function () { copDispensados[chave] = true; $('cop').hidden = true; B.fitHeight(); };
+      $('cop-x').onclick = function () { copDispensados[chave] = true; contaCopilot('dispensada', it.intencao); $('cop').hidden = true; B.fitHeight(); };
       $('cop').hidden = false;
       B.fitHeight();
     }).catch(function () { /* sem mensagens: sem sugestão */ });
+  }
+  // Conta no Conector (aba Uso da implantação) só a ação e a intenção. Sem esperar e sem aviso se falhar.
+  function contaCopilot(acao, intencao) {
+    if (api && typeof api.copilotEvent === 'function') api.copilotEvent(acao, intencao).then(null, function () {});
   }
   // Mensagem nova com o painel aberto: confere a conversa a cada 15 s, só com a página visível. Tudo local.
   setInterval(function () {

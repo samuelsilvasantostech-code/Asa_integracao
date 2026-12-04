@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import Fastify from "fastify";
 import {
-  contar, contarResposta, eventoDa, gravarUso, marcarErroErp, marcarTenant, pendentesUso, SQL_GRAVAR_USO,
+  contar, contarResposta, eventoCopilot, eventoDa, gravarUso, marcarErroErp, marcarTenant, pendentesUso, SQL_GRAVAR_USO,
 } from "../src/contagem.js";
 import { versaoDoHeader } from "../src/tenant-auth.js";
 
@@ -88,4 +88,24 @@ test("código de falha do ERP fora do padrão vira OUTRO; versão só no formato
 
   assert.equal(versaoDoHeader("0.35.0"), "0.35.0");
   for (const v of [undefined, "", "0.35", "0.35.0-beta", "1.2.3; drop", ["0.35.0"], "1234.0.0"]) assert.equal(versaoDoHeader(v), null);
+});
+
+test("copilot: só ação e intenção da lista fechada; o aviso não entra na base de chamadas", async () => {
+  assert.equal(eventoCopilot("sugestao", "remarcar"), "copilot:sugestao:remarcar");
+  assert.equal(eventoCopilot("seguida", "cancelar"), "copilot:seguida:cancelar");
+  assert.equal(eventoCopilot("dispensada", "agendar"), "copilot:dispensada:agendar");
+  assert.equal(eventoCopilot("sugestao", "quero remarcar amanhã"), null);
+  assert.equal(eventoCopilot("apagar", "remarcar"), null);
+  assert.equal(eventoCopilot(undefined, undefined), null);
+
+  await esvaziar();
+  const app = Fastify();
+  app.addHook("onResponse", async (req, reply) => contarResposta(req, reply.statusCode));
+  app.post("/v1/copilot/evento", async (req) => (marcarTenant(req, T), contar(T, "copilot:sugestao:remarcar"), { ok: true }));
+  await app.inject({ method: "POST", url: "/v1/copilot/evento", payload: {} });
+  await app.close();
+  const chamadas: unknown[][] = [];
+  await gravarUso({ query: async (sql: string, args: unknown[]) => (chamadas.push([sql, args]), {}) } as any);
+  const [, , eventos, ns] = chamadas[0][1] as [string[], string[], string[], number[]];
+  assert.deepEqual(Object.fromEntries(eventos.map((e, i) => [e, ns[i]])), { "copilot:sugestao:remarcar": 1 });
 });

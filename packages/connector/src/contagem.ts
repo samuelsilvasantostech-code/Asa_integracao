@@ -58,10 +58,20 @@ export function contarResposta(req: FastifyRequest, status: number) {
   if (!m?.tenant) return;
   const molde = req.routeOptions?.url;
   // Toda chamada de clínica conta em "chamada": é a base da taxa de falhas do ERP.
-  if (molde?.startsWith("/v1/")) contar(m.tenant, "chamada");
+  // O aviso do copilot não chama o ERP: fica fora da base da taxa de falhas.
+  if (molde?.startsWith("/v1/") && molde !== "/v1/copilot/evento") contar(m.tenant, "chamada");
   const ev = eventoDa(req.method, molde, status);
   if (ev) contar(m.tenant, ev);
   if (m.erroErp) contar(m.tenant, "erp:" + m.erroErp);
+}
+
+// Copilot assistido: o que a extensão mostrou e o que o atendente fez com a sugestão. Listas fechadas:
+// só contadores, nunca o texto da conversa. Evento "copilot:<acao>:<intencao>".
+export const COPILOT_ACOES = ["sugestao", "seguida", "dispensada"] as const;
+export const COPILOT_INTENCOES = ["agendar", "remarcar", "cancelar"] as const;
+export function eventoCopilot(acao: unknown, intencao: unknown): string | null {
+  if (!COPILOT_ACOES.includes(acao as never) || !COPILOT_INTENCOES.includes(intencao as never)) return null;
+  return `copilot:${acao}:${intencao}`;
 }
 
 export function pendentesUso() { return pendentes.size; }

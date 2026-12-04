@@ -7,6 +7,7 @@ import { perfilErp, tenantDaRequisicao } from "../tenant-auth.js";
 import { CAMPOS, lerConfig, MAX_PARAMETROS, previaConfirmacao, TEXTOS_PADRAO } from "../confirmacao.js";
 import { instituicaoConfere } from "../implantacao.js";
 import { adminAutorizado } from "./admin.js";
+import { contar, eventoCopilot } from "../contagem.js";
 import { ligarErp } from "./conectores.js";
 
 // Sonda do SDK da Kentro (copilot assistido): a extensão manda só NOMES de funções e de campos da conversa,
@@ -34,6 +35,16 @@ export async function tenantRoutes(app: FastifyInstance) {
     if (!tenant) return;
     const versao = typeof req.headers["x-clinfy-versao"] === "string" ? String(req.headers["x-clinfy-versao"]).slice(0, 20) : null;
     sondas.set(tenant.id, { em: new Date().toISOString(), versao, funcoes, campos });
+    return { ok: true };
+  });
+
+  // Copilot assistido: sugestão mostrada, seguida ou dispensada, por intenção. Só conta (aba Uso).
+  app.post<{ Body: { acao?: unknown; intencao?: unknown } }>("/v1/copilot/evento", async (req, reply) => {
+    const evento = eventoCopilot(req.body?.acao, req.body?.intencao);
+    if (!evento) return reply.code(400).send({ erro: "DADOS_INVALIDOS" });
+    const tenant = await tenantDaRequisicao(req, reply);
+    if (!tenant) return;
+    contar(tenant.id, evento);
     return { ok: true };
   });
 
