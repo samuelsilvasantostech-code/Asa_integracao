@@ -1027,17 +1027,18 @@
   // aberta, nunca os valores. Serve para saber se dá para ler as mensagens da conversa. Uma vez por página.
   function sondarSdk() {
     var omni = root.omni;
-    if (!omni || !root.console || sondarSdk.feito) return;
+    if (!omni || sondarSdk.feito) return Promise.resolve(null);
     sondarSdk.feito = true;
     var nomes = function (o) { try { return Object.keys(o || {}).sort(); } catch (e) { return []; } };
     var funcoes = {};
-    nomes(omni).forEach(function (k) { var v = omni[k]; funcoes[k] = typeof v === 'function' ? 'função' : nomes(v).join(', '); });
-    console.info('[ClinFy] sonda do SDK: funções', funcoes);
-    Promise.resolve().then(function () { return omni.chats.getSelected(); }).then(function (c) {
+    nomes(omni).forEach(function (k) { var v = omni[k]; funcoes[k] = typeof v === 'function' ? 'funcao' : nomes(v).join(', '); });
+    if (root.console) console.info('[ClinFy] sonda do SDK: funções', funcoes);
+    return Promise.resolve().then(function () { return omni.chats.getSelected(); }).then(function (c) {
       var campos = {};
       nomes(c).forEach(function (k) { var v = c[k]; campos[k] = v && typeof v === 'object' ? (Array.isArray(v) ? 'lista(' + v.length + ')' : '{' + nomes(v).join(', ') + '}') : typeof v; });
-      console.info('[ClinFy] sonda do SDK: campos da conversa aberta', campos);
-    }).catch(function () { /* sem conversa aberta */ });
+      if (root.console) console.info('[ClinFy] sonda do SDK: campos da conversa aberta', campos);
+      return { funcoes: funcoes, campos: campos };
+    }).catch(function () { return { funcoes: funcoes, campos: {} }; });
   }
 
   omni.ready(function (ctx) {
@@ -1107,11 +1108,13 @@
     });
 
     B.fitHeight();
-    sondarSdk();
+    var sonda = sondarSdk();
     // A conversa aberta é pedida ao host junto com a api, não depois dela.
     var selected = Promise.resolve().then(function () { return omni.chats.getSelected(); }).catch(function () { return null; });
     Promise.all([root.AsaApi.load(omni, cfg), selected]).then(function (x) {
       api = x[0];
+      // A sonda vai ao Conector (só nomes), para a implantação ler sem abrir o console.
+      sonda.then(function (s) { if (s && api && api.reportSdk) api.reportSdk(s); });
       omni.on('omniChatSelected', function (c) { loadChat(c); });
       loadChat(x[1]);
     });

@@ -219,6 +219,8 @@
       // payload = {agendamento_id, busca: {telefone|cpf}, usuario}: põe na fila e aciona o envio da confirmação.
       sendConfirmation: function (payload) { return request('POST', '/v1/confirmacao/enviar', payload, 30000).then(gravou); },
       // Números do painel do administrador nos últimos `dias` dias (1, 7, 15, 30 ou 90).
+      // Sonda do SDK: só nomes de funções e campos (copilot assistido).
+      reportSdk: function (sonda) { return request('POST', '/v1/diagnostico/sdk', sonda, 8000); },
       dashboard: function (dias) { return request('GET', '/v1/painel/resumo' + query({ dias: String(dias) }), null, 20000); },
       previewReminder: function (config) { return request('POST', '/v1/tenant/confirmacao/previa', { config: config }); },
       saveCredential: function (token) {

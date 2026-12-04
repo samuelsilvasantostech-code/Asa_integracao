@@ -9,7 +9,39 @@ import { instituicaoConfere } from "../implantacao.js";
 import { adminAutorizado } from "./admin.js";
 import { ligarErp } from "./conectores.js";
 
+// Sonda do SDK da Kentro (copilot assistido): a extensão manda só NOMES de funções e de campos da conversa,
+// nunca valores. Fica na memória (some ao reiniciar), a última por clínica, e a implantação lê pelo /admin.
+const sondas = new Map<string, { em: string; versao: string | null; funcoes: Record<string, string>; campos: Record<string, string> }>();
+const NOME_SONDA = /^[\w$ ,.(){}\[\]-]{0,400}$/;
+export function lerSonda(bruto: unknown): Record<string, string> | null {
+  if (bruto === undefined || bruto === null) return {};
+  if (typeof bruto !== "object" || Array.isArray(bruto)) return null;
+  const e = Object.entries(bruto as Record<string, unknown>);
+  if (e.length > 80) return null;
+  const out: Record<string, string> = {};
+  for (const [k, v] of e) {
+    if (typeof v !== "string" || k.length > 60 || !NOME_SONDA.test(k) || !NOME_SONDA.test(v)) return null;
+    out[k] = v;
+  }
+  return out;
+}
+
 export async function tenantRoutes(app: FastifyInstance) {
+  app.post<{ Body: { funcoes?: unknown; campos?: unknown } }>("/v1/diagnostico/sdk", async (req, reply) => {
+    const funcoes = lerSonda(req.body?.funcoes), campos = lerSonda(req.body?.campos);
+    if (!funcoes || !campos) return reply.code(400).send({ erro: "DADOS_INVALIDOS" });
+    const tenant = await tenantDaRequisicao(req, reply);
+    if (!tenant) return;
+    const versao = typeof req.headers["x-clinfy-versao"] === "string" ? String(req.headers["x-clinfy-versao"]).slice(0, 20) : null;
+    sondas.set(tenant.id, { em: new Date().toISOString(), versao, funcoes, campos });
+    return { ok: true };
+  });
+
+  app.get("/admin/diagnostico/sdk", async (req, reply) => {
+    if (!adminAutorizado(req)) return reply.code(401).send({ erro: "NAO_AUTORIZADO" });
+    return { sondas: [...sondas.entries()].map(([tenant_id, s]) => ({ tenant_id, ...s })) };
+  });
+
   // O ERP da clínica para as telas: qual é, como as telas escrevem o nome dele e o que ele suporta. Não
   // chama o ERP; a extensão pede ao abrir cada tela.
   app.get("/v1/capacidades", async (req, reply) => {

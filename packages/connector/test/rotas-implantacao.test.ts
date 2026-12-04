@@ -111,3 +111,18 @@ test("admin: diagnóstico da agenda na Asa existe e exige a chave", async () => 
   assert.equal((await app.inject({ method: "GET", url, headers: { "x-admin-key": CHAVE } })).statusCode, 503);
   await app.close();
 });
+
+test("sonda do SDK: só nomes; valores estranhos são recusados; leitura exige a chave de administrador", async () => {
+  const { lerSonda } = await import("../src/routes/tenant.js");
+  assert.deepEqual(lerSonda({ chats: "getSelected, getMessages", ready: "funcao" }), { chats: "getSelected, getMessages", ready: "funcao" });
+  assert.deepEqual(lerSonda({ id: "string", contact: "{name, phone}", messages: "lista(12)" }), { id: "string", contact: "{name, phone}", messages: "lista(12)" });
+  assert.equal(lerSonda({ texto: "Oi, quero remarcar!" }), null, "texto livre com pontuação não passa");
+  assert.equal(lerSonda({ x: 1 }), null);
+  assert.equal(lerSonda([1]), null);
+  const app = Fastify();
+  await app.register(tenantRoutes);
+  assert.equal((await app.inject({ method: "GET", url: "/admin/diagnostico/sdk" })).statusCode, 401);
+  assert.equal((await app.inject({ method: "GET", url: "/admin/diagnostico/sdk", headers: { "x-admin-key": CHAVE } })).statusCode, 200);
+  assert.equal((await app.inject({ method: "POST", url: "/v1/diagnostico/sdk", payload: { campos: { a: "Oi!" } } })).statusCode, 400);
+  await app.close();
+});
