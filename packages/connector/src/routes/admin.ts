@@ -71,7 +71,7 @@ export async function adminRoutes(app: FastifyInstance) {
               kentro_instancia, kentro_instalacao_id, asa_instituicao_id, implantado_por, credencial_gravada_em,
               credencial_origem, ultimo_uso_em, desligado_em, observacao,
               chave_automacao_hash IS NOT NULL AS tem_chave_automacao, disparo_url IS NOT NULL AS tem_disparo,
-              disparo_url, confirmacao, financeiro, sistema_nome, sistema_artigo, erp_capacidades, erp_testado_em
+              disparo_url, confirmacao, financeiro, sistema_nome, sistema_artigo, erp_capacidades, erp_testado_em, copilot
        FROM tenants ORDER BY criado_em`,
     );
     return {
@@ -98,7 +98,7 @@ export async function adminRoutes(app: FastifyInstance) {
 
   // Vínculo com a Kentro e a Asa, observação, nome e ativo. Só os campos enviados mudam; "" ou null limpa.
   app.patch<{ Params: { id: string }; Body: Record<string, unknown> }>("/admin/tenants/:id", async (req, reply) => {
-    const r = lerDadosTenant(req.body, ["nome", "ativo", "kentro_instancia", "kentro_instalacao_id", "asa_instituicao_id", "observacao", "sistema_nome", "sistema_artigo"]);
+    const r = lerDadosTenant(req.body, ["nome", "ativo", "kentro_instancia", "kentro_instalacao_id", "asa_instituicao_id", "observacao", "sistema_nome", "sistema_artigo", "copilot"]);
     if (!r.ok) return reply.code(400).send({ erro: r.erro });
     // As colunas vêm da lista fixa de lerDadosTenant, nunca do corpo.
     const colunas = Object.keys(r.campos) as CampoTenant[];
@@ -108,7 +108,7 @@ export async function adminRoutes(app: FastifyInstance) {
     try {
       const { rows } = await pool!.query(
         `UPDATE tenants SET ${sets.join(", ")}, atualizado_em = now() WHERE id = $1
-         RETURNING id, nome, ativo, kentro_instancia, kentro_instalacao_id, asa_instituicao_id, observacao, desligado_em`,
+         RETURNING id, nome, ativo, kentro_instancia, kentro_instalacao_id, asa_instituicao_id, observacao, desligado_em, copilot`,
         [req.params.id, ...colunas.map((k) => r.campos[k])],
       );
       if (!rows[0]) return reply.code(404).send({ erro: "TENANT_NAO_ENCONTRADO" });

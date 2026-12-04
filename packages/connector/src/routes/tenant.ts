@@ -52,7 +52,9 @@ export async function tenantRoutes(app: FastifyInstance) {
     // Cadastro avulso de paciente: todos os ERPs. Na Asa, o adaptador busca o CPF antes de gravar (a rota de
     // cadastro dela sobrescreve uma ficha existente).
     // Busca por nome: só nos ERPs que a aceitam (a extensão muda o campo de busca conforme isto).
-    return { ...p, capacidades: { ...p.capacidades, cadastro_paciente: true, busca_nome: await buscaPorNomeDe(p.erp) } };
+    // Copilot: ligado por clínica na implantação (a Kentro não mostra campo novo do manifest sem reinstalar).
+    const { rows } = await pool!.query<{ copilot: boolean }>("SELECT copilot FROM tenants WHERE id = $1", [tenant.id]);
+    return { ...p, capacidades: { ...p.capacidades, cadastro_paciente: true, busca_nome: await buscaPorNomeDe(p.erp), copilot: !!rows[0]?.copilot } };
   });
 
   // Confirma a clínica e, se houver credencial, testa de verdade no ERP. `conexao` é o estado; `asa` repete

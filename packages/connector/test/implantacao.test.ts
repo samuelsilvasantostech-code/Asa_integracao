@@ -107,3 +107,10 @@ test("URL de disparo: só captura de webhook em domínio da Kentro", () => {
     assert.equal(disparoUrlValida(u), false, u);
   }
 });
+
+test("dados do tenant: copilot só aceita verdadeiro ou falso", () => {
+  assert.deepEqual(lerDadosTenant({ copilot: true }, ["copilot"]), { ok: true, campos: { copilot: true } });
+  assert.deepEqual(lerDadosTenant({ copilot: false }, ["copilot"]), { ok: true, campos: { copilot: false } });
+  assert.deepEqual(lerDadosTenant({ copilot: "sim" }, ["copilot"]), { ok: false, erro: "COPILOT_INVALIDO" });
+  assert.deepEqual(lerDadosTenant({ copilot: true }, ["nome"]), { ok: false, erro: "NADA_PARA_ALTERAR" });
+});

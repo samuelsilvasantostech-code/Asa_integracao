@@ -38,7 +38,7 @@ export function idTenantValido(id: unknown): id is string {
 
 export type CampoTenant =
   | "nome" | "ativo" | "kentro_instancia" | "kentro_instalacao_id" | "asa_instituicao_id" | "observacao" | "implantado_por"
-  | "sistema_nome" | "sistema_artigo";
+  | "sistema_nome" | "sistema_artigo" | "copilot";
 
 // Texto opcional: vazio ou null limpa o campo. undefined = inválido.
 function textoOpcional(v: unknown, max: number): string | null | undefined {
@@ -106,6 +106,10 @@ export function lerDadosTenant(
   if (tem("sistema_artigo")) {
     if (b.sistema_artigo !== "a" && b.sistema_artigo !== "o" && b.sistema_artigo !== null) return { ok: false, erro: "ARTIGO_INVALIDO" };
     campos.sistema_artigo = b.sistema_artigo;
+  }
+  if (tem("copilot")) {
+    if (typeof b.copilot !== "boolean") return { ok: false, erro: "COPILOT_INVALIDO" };
+    campos.copilot = b.copilot;
   }
   if (!Object.keys(campos).length) return { ok: false, erro: "NADA_PARA_ALTERAR" };
   return { ok: true, campos };

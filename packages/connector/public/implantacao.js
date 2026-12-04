@@ -821,6 +821,7 @@
     [
       ['Lançar cobrança', t.financeiro && t.financeiro.ativo, t.financeiro && t.financeiro.ativo ? (t.financeiro.quem === 'todos' ? 'Todos os atendentes' : 'Só administradores') : 'Desligado', 'f-fin'],
       ['Confirmação de véspera', c.ativo, c.ativo ? (c.dias_antes + (c.dias_antes === 1 ? ' dia antes' : ' dias antes') + ' · ' + (c.canal === 'oficial' ? 'WhatsApp oficial' : 'WhatsApp não oficial') + (c.teste && c.teste.ativo ? ' · modo teste' : '')) : 'Desligada', 'f-conf'],
+      ['Copilot de agendamento', !!t.copilot, t.copilot ? 'Sugere a ação no painel da conversa' : 'Desligado', 'f-copilot'],
       ['URL de disparo', !!t.disparo_url, t.disparo_url ? 'Configurada' : 'Não configurada', 'f-disparo']
     ].forEach(function (r) {
       var item = el('div');
@@ -864,6 +865,7 @@
       $('fin-on').checked = !!t.financeiro.ativo;
       $('fin-quem').value = t.financeiro.quem;
     }
+    if (!manter('f-copilot')) $('cop-on').checked = !!t.copilot;
     if (!manter('f-disparo')) $('d-url').value = t.disparo_url || '';
     if (!manter('f-conf')) preencherConfirmacao(t.confirmacao);
     if (!manter('f-erp')) {
@@ -897,7 +899,7 @@
   /* ---------- alterações não salvas ---------- */
   // "Foto" dos valores de cada formulário logo depois de preenchido. Diferente da foto = alteração não salva.
   // Campos vazios ficam de fora: campos de acesso que chegam depois (vazios) não contam como alteração.
-  var ABA_DO_FORM = { 'f-erp': 'da-sistema', 'f-token': 'da-sistema', 'f-d-doc': 'da-sistema', 'f-vinculo': 'da-instalacao', 'f-fin': 'da-recursos', 'f-conf': 'da-recursos', 'f-disparo': 'da-recursos' };
+  var ABA_DO_FORM = { 'f-erp': 'da-sistema', 'f-token': 'da-sistema', 'f-d-doc': 'da-sistema', 'f-vinculo': 'da-instalacao', 'f-fin': 'da-recursos', 'f-copilot': 'da-recursos', 'f-conf': 'da-recursos', 'f-disparo': 'da-recursos' };
   var FORMS_CLIENTE = Object.keys(ABA_DO_FORM);
   var FORMS_CONECTOR = ['f-cx-dados', 'f-cx-config', 'f-cx-doc'];
   var fotos = {};
@@ -1901,6 +1903,18 @@
     });
   }
 
+  function salvarCopilot(ev) {
+    ev.preventDefault();
+    var on = $('cop-on').checked;
+    msg('m-copilot', null, 'Salvando…');
+    chamar('PATCH', rotaDo(atual.id), { copilot: on }).then(function (r) {
+      if (r.status !== 200 || !r.body) { msg('m-copilot', 'err', erroDe(r)); return; }
+      salvou('f-copilot');
+      msg('m-copilot', 'ok', r.body.copilot ? 'Salvo. Copilot ligado. Quem estiver com o painel aberto precisa recarregar a Kentro.' : 'Salvo. Copilot desligado.');
+      carregar();
+    });
+  }
+
   /* ---------- confirmação ---------- */
   function desenharParams() {
     var lista = $('c-params');
@@ -2212,6 +2226,7 @@
   $('f-cx-doc').addEventListener('submit', anexarDoc);
   $('f-cx-teste').addEventListener('submit', testarConector);
   $('f-fin').addEventListener('submit', salvarFinanceiro);
+  $('f-copilot').addEventListener('submit', salvarCopilot);
   $('f-conf').addEventListener('submit', salvarConfirmacao);
   $('c-canal').addEventListener('change', canal);
   $('f-conf').addEventListener('input', agendarPrevia);

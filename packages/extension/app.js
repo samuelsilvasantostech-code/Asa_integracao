@@ -1023,10 +1023,10 @@
     B.fitHeight();
   }
 
-  // Copilot assistido (opção "copilot" da instalação): lê a última fala do paciente e sugere a aba certa.
+  // Copilot assistido (ligado por clínica na implantação do Conector, vem em /v1/capacidades): lê a última fala do paciente e sugere a aba certa.
   // Só sugere; quem grava é o atendente. O texto da conversa não sai do navegador nem vai para o console.
   var copDispensados = {};
-  function copilotOn() { return /^(sim|s|1|true|ligado)$/i.test(String(cfg.copilot || '').trim()); }
+  function copilotOn() { return !!(api && api.capacidades && api.capacidades.copilot); }
   function copilot(s) {
     $('cop').hidden = true;
     if (!copilotOn() || !chat || !omni.chats || typeof omni.chats.getMessages !== 'function') return;

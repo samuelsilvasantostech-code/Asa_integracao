@@ -305,6 +305,7 @@
         <div class="painel-aba" id="dp-recursos" role="tabpanel" aria-labelledby="da-recursos" hidden>
           <nav class="recursos-atalhos" aria-label="Recursos">
             <a href="#f-fin">Financeiro</a>
+            <a href="#f-copilot">Copilot</a>
             <a href="#f-conf">Confirmação de véspera</a>
             <a href="#f-disparo">URL de disparo</a>
           </nav>
@@ -317,6 +318,14 @@
             </label>
             <div class="acoes"><button type="submit" class="btn btn--primario">Salvar financeiro</button></div>
             <p class="msg" id="m-fin" role="status"></p>
+          </form>
+
+          <form id="f-copilot" class="bloco" autocomplete="off">
+            <h3>Copilot de agendamento</h3>
+            <p class="dica">No painel da conversa, o ClinFy lê o pedido do paciente (agendar, remarcar ou cancelar, com dia e período) e sugere a aba certa. Nada é gravado sem o atendente, e o texto da conversa não sai do navegador.</p>
+            <label class="marca"><input type="checkbox" id="cop-on"> <span>Ligar o copilot</span></label>
+            <div class="acoes"><button type="submit" class="btn btn--primario">Salvar copilot</button></div>
+            <p class="msg" id="m-copilot" role="status"></p>
           </form>
 
           <div class="conf-layout">
