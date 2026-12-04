@@ -1053,31 +1053,44 @@
     B.fitHeight();
   }
   function copilotOn() { return !!(api && api.capacidades && api.capacidades.copilot); }
-  function copilot(s) {
-    $('cop').hidden = true;
+  // quieto = conferência periódica: não esconde a faixa antes de ler e só redesenha se a fala mudou.
+  var copAtual = null; // conversa|hora da fala mostrada na faixa
+  function copilot(s, quieto) {
+    if (!quieto) { $('cop').hidden = true; copAtual = null; }
     if (!copilotOn() || !chat || !omni.chats || typeof omni.chats.getMessages !== 'function') return;
     var id = chat.id;
     Promise.resolve().then(function () { return omni.chats.getMessages(id); }).then(function (msgs) {
       if (s !== seq) return;
-      var turno = C.patientTurn(msgs);
-      if (!turno || copDispensados[id + '|' + turno.at]) return;
-      var it = C.intentOf(turno.texto);
-      if (!it.intencao) return;
+      var turno = C.patientTurn(msgs), chave = turno ? id + '|' + turno.at + '|' + turno.texto.length : null;
+      var it = turno && !copDispensados[chave] ? C.intentOf(turno.texto) : null;
+      if (!it || !it.intencao) {
+        // A clínica respondeu ou o paciente mudou de assunto: a faixa sai.
+        if (copAtual) { copAtual = null; $('cop').hidden = true; B.fitHeight(); }
+        return;
+      }
+      if (chave === copAtual) return;
+      copAtual = chave;
       var aba = it.intencao === 'agendar' ? 'agendar' : 'consultas';
       $('cop-txt').textContent = C.copilotText(it) + '.';
       $('cop-go').textContent = aba === 'agendar' ? 'Ver horários' : 'Ver consultas';
       $('cop-go').onclick = function () {
+        copDispensados[chave] = true; // a conferência periódica não traz de volta a mesma fala
         copPedido = it.dia || it.periodo || it.hora ? { dia: it.dia, periodo: it.periodo, hora: it.hora } : null;
         showPedido();
         if (consultas && consultas.length) renderConsultas(consultas);
         selectTab(aba);
         $('cop').hidden = true;
+        B.fitHeight();
       };
-      $('cop-x').onclick = function () { copDispensados[id + '|' + turno.at] = true; $('cop').hidden = true; B.fitHeight(); };
+      $('cop-x').onclick = function () { copDispensados[chave] = true; $('cop').hidden = true; B.fitHeight(); };
       $('cop').hidden = false;
       B.fitHeight();
     }).catch(function () { /* sem mensagens: sem sugestão */ });
   }
+  // Mensagem nova com o painel aberto: confere a conversa a cada 15 s, só com a página visível. Tudo local.
+  setInterval(function () {
+    if (chat && copilotOn() && (!document.visibilityState || document.visibilityState === 'visible')) copilot(seq, true);
+  }, 15000);
 
   if (!omni) { show('v-empty'); pill('err', 'Fora do Kentro'); return; }
   // Sonda do SDK (copilot assistido): mostra no console só os NOMES das funções do SDK e dos campos da conversa

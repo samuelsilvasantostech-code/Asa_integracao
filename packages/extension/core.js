@@ -492,8 +492,8 @@
     var t = ' ' + fold(text).replace(/[^a-z0-9:\/ ]+/g, ' ').replace(/\s+/g, ' ') + ' ';
     var hoje = hojeIso || todayIso();
     var out = { intencao: null, negado: false, dia: null, periodo: null, hora: null };
-    var CANCELA = /(cancel\w*|desmarc\w*|nao (vou|vamos|irei|poderei|consigo|da pra|vai dar pra) (mais )?(poder )?(ir|comparecer)|nao (vou|vai) dar)/;
-    var REMARCA = /(remarc\w*|reagend\w*|(mudar|trocar|alterar) (o |a |de )?(dia|data|horario|hora)|adiar|outro (dia|horario)|outra (data|hora))/;
+    var CANCELA = /(cancel\w*|desmarc\w*|nao (vou|vamos|irei|poderei|consigo|conseguirei|da pra|vai dar pra) (mais )?(poder |conseguir )?(ir|comparecer)|nao (vou|vai) dar|desist\w* da (consulta|vaga|marcacao)|nao (preciso|quero) mais (da |a |de )?(consulta|vaga|horario))/;
+    var REMARCA = /(remarc\w*|reagend\w*|(mudar|trocar|alterar) (o |a |de |minha |meu )?(dia|data|horario|hora|consulta)|(passar|transferir|mover|adiantar|antecipar|empurrar) (a |o |minha |meu )?(consulta|horario|atendimento|exame|retorno|marcacao)|adiar|outro (dia|horario)|outra (data|hora))/;
     var AGENDA = /(agend\w*|marcar|marcacao|(quero|queria|gostaria de|preciso|precisava) (de )?(uma )?(consulta|horario|atendimento|exame)|tem (horario|vaga)|horario (livre|disponivel)|vaga)/;
     var NEGA = /nao (quero|vou|pretendo|preciso|desejo|precisa|vai) (mais )?(cancel\w*|desmarc\w*|remarc\w*)/;
     if (NEGA.test(t)) out.negado = true;

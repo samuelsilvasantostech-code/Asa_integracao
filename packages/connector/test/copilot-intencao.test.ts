@@ -90,3 +90,17 @@ test("pedido na aba Agendar: horários que combinam com a hora ou o período", (
   assert.equal(C.slotRequested("09:00", { dia: "2026-12-10" }), false);
   assert.equal(C.slotRequested("x", { periodo: "tarde" }), false);
 });
+
+test("intenção: frases de remarcar e cancelar sem a palavra exata", () => {
+  assert.equal(ler("Surgiu um imprevisto, não vou conseguir ir").intencao, "cancelar");
+  assert.equal(ler("Não vou conseguir comparecer amanhã").intencao, "cancelar");
+  assert.equal(ler("Vou desistir da consulta").intencao, "cancelar");
+  assert.equal(ler("Não preciso mais da consulta").intencao, "cancelar");
+  assert.equal(ler("Pode passar minha consulta pra semana que vem?").intencao, "remarcar");
+  assert.equal(ler("Consegue adiantar minha consulta?").intencao, "remarcar");
+  assert.equal(ler("Dá pra transferir o horário?").intencao, "remarcar");
+  assert.equal(ler("Quero mudar minha consulta").intencao, "remarcar");
+  assert.equal(ler("Não vou conseguir ir, pode remarcar?").intencao, "remarcar");
+  assert.equal(ler("Não quero cancelar, só confirmar").intencao, null);
+  assert.equal(ler("Vou passar aí amanhã").intencao, null);
+});
