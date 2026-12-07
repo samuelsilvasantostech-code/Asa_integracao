@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { readFile, stat } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { brotliCompressSync, constants, gzipSync } from "node:zlib";
 import type { FastifyInstance, FastifyRequest } from "fastify";
@@ -11,7 +12,25 @@ const TIPOS: Record<string, string> = {
   ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml",
+  ".mp4": "video/mp4",
+  ".jpg": "image/jpeg",
 };
+
+// Mídia é servida por stream (nunca lida inteira na memória nem comprimida), com suporte a Range.
+const MIDIA = new Set([TIPOS[".mp4"], TIPOS[".jpg"]]);
+
+// Interpreta um único intervalo `bytes=a-b`, `a-` ou `-n`. null = inválido ou fora do tamanho (416).
+function intervalo(h: string, tam: number): { ini: number; fim: number } | null {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(h.trim());
+  if (!m || (m[1] === "" && m[2] === "") || tam === 0) return null;
+  if (m[1] === "") {
+    const n = Number(m[2]);
+    return n === 0 ? null : { ini: Math.max(tam - n, 0), fim: tam - 1 };
+  }
+  const ini = Number(m[1]);
+  const fim = m[2] === "" ? tam - 1 : Math.min(Number(m[2]), tam - 1);
+  return ini >= tam || fim < ini ? null : { ini, fim };
+}
 
 // Arquivo lido uma vez por processo (os estáticos só mudam num deploy, que reinicia o Conector), já
 // comprimido em brotli e gzip, com uma ETag do conteúdo.
@@ -53,6 +72,31 @@ export async function extensaoRoutes(app: FastifyInstance, opts: { dir?: string 
     const caminho = resolve(raiz, req.params["*"] || "manifest.json");
     const tipo = TIPOS[extname(caminho)];
     if (!caminho.startsWith(raiz + sep) || !tipo) return reply.code(404).send({ erro: "NAO_ENCONTRADO" });
+    if (MIDIA.has(tipo)) {
+      const st = await stat(caminho).catch(() => null);
+      if (!st?.isFile()) return reply.code(404).send({ erro: "NAO_ENCONTRADO" });
+      const etag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`;
+      reply
+        .header("Access-Control-Allow-Origin", "*")
+        .header("X-Content-Type-Options", "nosniff")
+        .header("Accept-Ranges", "bytes")
+        .header("ETag", etag)
+        .header("Cache-Control", req.query.v ? "public, max-age=31536000, immutable" : "no-cache")
+        .type(tipo);
+      const range = req.headers.range;
+      if (typeof range !== "string") {
+        if (req.headers["if-none-match"] === etag) return reply.code(304).send();
+        return reply.header("Content-Length", st.size).send(createReadStream(caminho));
+      }
+      const r = intervalo(range, st.size);
+      if (!r) return reply.code(416).header("Content-Range", `bytes */${st.size}`).send();
+      return reply
+        .code(206)
+        .header("Content-Range", `bytes ${r.ini}-${r.fim}/${st.size}`)
+        .header("Content-Length", r.fim - r.ini + 1)
+        .send(createReadStream(caminho, { start: r.ini, end: r.fim }));
+    }
+
     const a = await carregar(caminho, tipo);
     if (!a) return reply.code(404).send({ erro: "NAO_ENCONTRADO" });
 

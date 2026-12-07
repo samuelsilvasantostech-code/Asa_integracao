@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
 import { DIR_EXTENSAO, montarClinfy } from "../tools/montar-clinfy.js";
@@ -15,7 +15,7 @@ test("clinfy.html: ids únicos, as quatro abas e os prefixos que o hub.js usa", 
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
   const repetidos = ids.filter((id, i) => ids.indexOf(id) !== i);
   assert.deepEqual(repetidos, []);
-  for (const id of ["tab-inicio", "sec-inicio", "in-pill", "tab-agenda", "tab-painel", "tab-configurar", "sec-agenda", "sec-painel", "sec-configurar", "ag-pill", "pn-pill", "cf-conn-text", "cc-conn-text"]) {
+  for (const id of ["tab-inicio", "sec-inicio", "in-pill", "tab-agenda", "tab-painel", "tab-configurar", "sec-agenda", "sec-painel", "sec-configurar", "ag-pill", "pn-pill", "cf-conn-text", "cc-conn-text", "tab-apresentacao", "sec-apresentacao", "apres-video"]) {
     assert.ok(ids.includes(id), id);
   }
   const hub = readFileSync(resolve(DIR_EXTENSAO, "hub.js"), "utf8");
@@ -26,4 +26,10 @@ test("clinfy.html: ids únicos, as quatro abas e os prefixos que o hub.js usa", 
   // Início é a primeira aba.
   assert.ok(html.indexOf('id="tab-inicio"') < html.indexOf('id="tab-agenda"'));
   assert.doesNotMatch(html, /<script>|onclick=|style=/i, "sem script ou estilo embutido");
+  assert.ok(hub.includes("'apresentacao'"), "hub.js conhece a aba Apresentação");
+  // O vídeo da Apresentação existe e é pedido com o mesmo ?v= das telas (cache imutável).
+  const v = /styles\.css\?v=([\d.]+)/.exec(html)?.[1];
+  assert.ok(html.includes(`media/clinfy-apresentacao.mp4?v=${v}`));
+  assert.ok(existsSync(resolve(DIR_EXTENSAO, "media/clinfy-apresentacao.mp4")));
+  assert.ok(existsSync(resolve(DIR_EXTENSAO, "media/clinfy-apresentacao.jpg")));
 });

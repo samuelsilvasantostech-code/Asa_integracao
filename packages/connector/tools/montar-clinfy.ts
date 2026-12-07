@@ -1,5 +1,5 @@
 // Monta a tela única do administrador (packages/extension/clinfy.html) a partir das telas de sempre:
-// inicio.html, agenda.html, painel.html, config.html e confirmacao.html. Cada tela entra como uma seção, com os ids que se
+// inicio.html, agenda.html, painel.html, config.html e confirmacao.html, mais a aba Apresentação (vídeo em media/). Cada tela entra como uma seção, com os ids que se
 // repetem entre telas prefixados (o mapa igual está em hub.js). Assim a página única nunca é editada à mão:
 // mudou uma tela, rode de novo.
 //
@@ -62,6 +62,7 @@ ${aba("inicio", "Início")}
 ${aba("agenda", "Agenda")}
 ${aba("painel", "Painel")}
 ${aba("configurar", "Configurar")}
+${aba("apresentacao", "Apresentação")}
   </nav>
 </header>
 <section class="hub__sec ${inicio.classe}" id="sec-inicio" role="tabpanel" aria-labelledby="tab-inicio" hidden>
@@ -80,6 +81,22 @@ ${config.conteudo}
 <div class="${confirmacao.classe}">
 ${confirmacao.conteudo}
 </div>
+</section>
+<section class="hub__sec page-dash" id="sec-apresentacao" role="tabpanel" aria-labelledby="tab-apresentacao" hidden>
+  <main class="dash">
+    <div class="dash__grid">
+      <section class="panel panel--full apres" aria-labelledby="h-apres">
+        <header class="panel__hd">
+          <h2 class="panel__title" id="h-apres">Conheça o ClinFy</h2>
+          <p class="panel__sub">Vídeo de 3 minutos: como usar o ClinFy no atendimento e os primeiros passos.</p>
+        </header>
+        <video class="apres__video" id="apres-video" controls preload="none" playsinline poster="media/clinfy-apresentacao.jpg?v=${v}">
+          <source src="media/clinfy-apresentacao.mp4?v=${v}" type="video/mp4">
+          Este navegador não toca o vídeo.
+        </video>
+      </section>
+    </div>
+  </main>
 </section>
 ${SCRIPTS.map((s) => `<script src="${s}?v=${v}"></script>`).join("\n")}
 </body>

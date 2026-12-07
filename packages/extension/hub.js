@@ -1,4 +1,4 @@
-/* Tela única do administrador (clinfy.html): Início, Agenda, Painel e Configurar numa página só. As telas de sempre
+/* Tela única do administrador (clinfy.html): Início, Agenda, Painel, Configurar e Apresentação numa página só. As telas de sempre
    (inicio.js, agenda.js, painel.js, config.js, confirmacao.js) rodam aqui sem mudança; este arquivo, carregado antes
    delas, só diz a cada uma quais ids repetidos ela usa com prefixo, e troca as abas.
    A página é montada por packages/connector/tools/montar-clinfy.ts a partir das telas. */
@@ -15,7 +15,7 @@
   });
   root.ClinFyIds = ids;
 
-  var ABAS = ['inicio', 'agenda', 'painel', 'configurar'];
+  var ABAS = ['inicio', 'agenda', 'painel', 'configurar', 'apresentacao'];
 
   // Cada tela só começa (e só faz os pedidos dela ao Conector) quando a aba dela aparece pela primeira vez.
   // Antes as quatro começavam juntas ao abrir a página, e Painel e Configurar disputavam a rede com a Agenda.
@@ -51,6 +51,8 @@
       var sec = document.getElementById('sec-' + a);
       var btn = document.getElementById('tab-' + a);
       if (sec) sec.hidden = a !== aba;
+      // Ao sair da aba, o vídeo da Apresentação para (não segue tocando escondido).
+      if (sec && a !== aba) [].forEach.call(sec.querySelectorAll('video'), function (v) { if (!v.paused) v.pause(); });
       if (btn) btn.setAttribute('aria-selected', a === aba ? 'true' : 'false');
       if (btn) btn.tabIndex = a === aba ? 0 : -1;
     });

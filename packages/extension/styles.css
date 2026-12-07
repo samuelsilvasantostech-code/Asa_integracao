@@ -508,6 +508,9 @@ html, body { margin: 0; background: var(--bg); color: var(--text); font-size: 13
 .panel--wide { grid-column: span 7; }
 .panel--full { grid-column: 1 / -1; }
 .panel__hd { margin-bottom: 12px; }
+/* Apresentação (aba do menu ClinFy): vídeo 16:9 que cabe na tela sem rolar. */
+.apres { max-width: 1100px; margin: 0 auto; }
+.apres__video { display: block; width: 100%; max-height: calc(100vh - 190px); aspect-ratio: 16 / 9; background: #0a3d36; border-radius: var(--r-md); }
 .panel__hd--row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .panel__tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
 .panel__tools .btn { margin-top: 0; }

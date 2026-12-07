@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
@@ -128,5 +128,67 @@ test("extensão: brotli/gzip, ETag com 304, e cache longo só para arquivo com v
 
   assert.equal((await app.inject({ url: "/extensao/nada.js" })).statusCode, 404);
   assert.equal((await app.inject({ url: "/extensao/../package.json" })).statusCode, 404);
+  await app.close();
+});
+
+test("extensão: mídia (mp4/jpg) por stream, com Range, ETag e sem compressão", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "ext-"));
+  mkdirSync(join(dir, "media"));
+  const dados = Buffer.from("0123456789abcdefghijklmnopqrstuvwxyz"); // 36 bytes
+  writeFileSync(join(dir, "media", "v.mp4"), dados);
+  writeFileSync(join(dir, "media", "p.jpg"), dados);
+  writeFileSync(join(dir, "media", "x.avi"), dados);
+  const app = Fastify();
+  await app.register(extensaoRoutes, { dir });
+  const url = "/extensao/media/v.mp4?v=1";
+  const ae = { "accept-encoding": "br, gzip" };
+
+  const cheio = await app.inject({ url, headers: ae });
+  assert.equal(cheio.statusCode, 200);
+  assert.equal(cheio.headers["content-type"], "video/mp4");
+  assert.equal(cheio.headers["content-length"], "36");
+  assert.equal(cheio.headers["accept-ranges"], "bytes");
+  assert.equal(cheio.headers["content-encoding"], undefined);
+  assert.equal(cheio.headers["cache-control"], "public, max-age=31536000, immutable");
+  assert.equal(cheio.headers["access-control-allow-origin"], "*");
+  assert.equal(cheio.headers["x-content-type-options"], "nosniff");
+  assert.deepEqual(cheio.rawPayload, dados);
+
+  const p = await app.inject({ url, headers: { ...ae, range: "bytes=0-9" } });
+  assert.equal(p.statusCode, 206);
+  assert.equal(p.headers["content-range"], "bytes 0-9/36");
+  assert.equal(p.headers["content-length"], "10");
+  assert.equal(p.headers["content-encoding"], undefined);
+  assert.equal(p.body, "0123456789");
+
+  const fim = await app.inject({ url, headers: { range: "bytes=-5" } });
+  assert.equal(fim.statusCode, 206);
+  assert.equal(fim.headers["content-range"], "bytes 31-35/36");
+  assert.equal(fim.body, "vwxyz");
+
+  const aberto = await app.inject({ url, headers: { range: "bytes=30-" } });
+  assert.equal(aberto.headers["content-range"], "bytes 30-35/36");
+  assert.equal((await app.inject({ url, headers: { range: "bytes=30-999" } })).headers["content-range"], "bytes 30-35/36");
+
+  for (const r of ["bytes=36-", "bytes=40-50", "bytes=5-2", "bytes=-0", "bytes=abc", "bytes=0-1,3-4"]) {
+    const x = await app.inject({ url, headers: { range: r } });
+    assert.equal(x.statusCode, 416, r);
+    assert.equal(x.headers["content-range"], "bytes */36");
+  }
+
+  const mesmo = await app.inject({ url, headers: { "if-none-match": String(cheio.headers.etag) } });
+  assert.equal(mesmo.statusCode, 304);
+  const comRange = await app.inject({ url, headers: { "if-none-match": String(cheio.headers.etag), range: "bytes=0-1" } });
+  assert.equal(comRange.statusCode, 206);
+
+  const jpg = await app.inject({ url: "/extensao/media/p.jpg" });
+  assert.equal(jpg.headers["content-type"], "image/jpeg");
+  assert.equal(jpg.headers["cache-control"], "no-cache");
+
+  assert.equal((await app.inject({ url: "/extensao/media/x.avi" })).statusCode, 404);
+  assert.equal((await app.inject({ url: "/extensao/media/nada.mp4" })).statusCode, 404);
+  assert.equal((await app.inject({ url: "/extensao/media" })).statusCode, 404);
+  assert.equal((await app.inject({ url: "/extensao/../media/v.mp4" })).statusCode, 404);
+  assert.equal((await app.inject({ url: "/extensao/media/../../x.mp4" })).statusCode, 404);
   await app.close();
 });
