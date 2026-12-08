@@ -194,7 +194,13 @@
   var ABAS_CLIENTE = ['da-geral', 'da-sistema', 'da-instalacao', 'da-recursos', 'da-avancado'];
   var abaDoCliente = ligarAbas(ABAS_CLIENTE);
 
-  function urlManifest() { return location.origin + '/extensao/manifest.json'; }
+  // A extensão é instalada sempre pelo endereço do Conector. Aberta pelo antigo proxy da Vercel,
+  // a página mostraria o endereço da Vercel, e a clínica ficaria dependendo do proxy.
+  var CONECTOR = 'https://clinfy-integracao-samuels.kentro.com.br';
+  function urlManifest() {
+    var base = /\.vercel\.app$/i.test(location.hostname) ? CONECTOR : location.origin;
+    return base + '/extensao/manifest.json';
+  }
 
   /* ---------- acesso ---------- */
   var eu = null; // usuário da sessão; null quando entrou pela chave

@@ -114,3 +114,16 @@ test("dados do tenant: copilot só aceita verdadeiro ou falso", () => {
   assert.deepEqual(lerDadosTenant({ copilot: "sim" }, ["copilot"]), { ok: false, erro: "COPILOT_INVALIDO" });
   assert.deepEqual(lerDadosTenant({ copilot: true }, ["nome"]), { ok: false, erro: "NADA_PARA_ALTERAR" });
 });
+
+test("link de instalação: sempre o endereço do Conector, mesmo aberto pelo proxy da Vercel", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { runInNewContext } = await import("node:vm");
+  const js = readFileSync(new URL("../public/implantacao.js", import.meta.url), "utf8");
+  const trecho = js.match(/var CONECTOR = [^\n]+\n\s*function urlManifest\(\) \{[\s\S]*?\n  \}/)?.[0];
+  assert.ok(trecho, "urlManifest não encontrado");
+  const url = (hostname: string, origin: string) => runInNewContext(`${trecho}; urlManifest()`, { location: { hostname, origin } });
+  const conector = "https://clinfy-integracao-samuels.kentro.com.br/extensao/manifest.json";
+  assert.equal(url("clinfy-implantacao.vercel.app", "https://clinfy-implantacao.vercel.app"), conector);
+  assert.equal(url("clinfy-integracao-samuels.kentro.com.br", "https://clinfy-integracao-samuels.kentro.com.br"), conector);
+  assert.equal(url("localhost", "http://localhost:3000"), "http://localhost:3000/extensao/manifest.json");
+});
