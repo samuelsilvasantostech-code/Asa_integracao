@@ -6,7 +6,12 @@ Aberto em **30/10/2026** como tema a desenhar; construído em **03/11/2026** (0.
 
 `https://clinfy-integracao-samuels.kentro.com.br/implantacao`
 
-- O endereço do Conector sozinho (https://clinfy-integracao-samuels.kentro.com.br) também leva à página. O antigo proxy da Vercel (clinfy-implantacao.vercel.app) foi aposentado em 27/11.
+- O endereço do Conector sozinho (https://clinfy-integracao-samuels.kentro.com.br) também leva à página.
+- **Proxy da Vercel (`clinfy-implantacao.vercel.app`): continua ligado.** Ele só repassa `/implantacao`, `/admin` e `/extensao` para o Conector, e não deve ser apagado.
+  - As clínicas instaladas antes de 08/12/2026 podem ter o manifest pela Vercel e dependem dele para carregar as telas.
+  - Elas recebem as atualizações normalmente, porque os dados vão direto ao Conector pelo endereço do manifest. Pela Vercel não há cache (`no-store` no `vercel.json`), então as telas carregam um pouco mais devagar.
+  - Desde 08/12/2026 (commit 3c795bd), a página de implantação mostra sempre o manifest pelo Conector, mesmo aberta pela Vercel. As clínicas novas já são instaladas por ele.
+  - **Para desligar o proxy:** antes, reinstale pelo link do Conector todas as clínicas que usam a Vercel.
 - **Entrada por usuário e senha** (desde 13/11/2026):
   - **Primeiro acesso:** enquanto não houver nenhum usuário, a página pede a `ADMIN_KEY` uma vez e cria o seu usuário e senha.
   - Os outros acessos são criados na aba **Usuários**. Lá também dá para desativar alguém, definir uma nova senha e trocar a própria.
